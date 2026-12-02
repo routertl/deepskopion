@@ -17,7 +17,7 @@ Validates the CAN CRC-15 serial engine (generator 0x4599) two ways:
      frame's covered bits (SOF..end-of-data) — guards length/width handling that
      the short vectors can't reach.
 
-Covers CAN-REQ-7 (CRC-15 computation; the crc_error compare lands in the FSM).
+Checks the CRC-15 engine that CAN-REQ-7's crc_error compare uses (the compare itself is tested in the FSM).
 """
 import sys
 from pathlib import Path

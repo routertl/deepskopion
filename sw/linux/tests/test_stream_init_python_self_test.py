@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+import time
 
 
 _LINUX_DIR = Path(__file__).resolve().parents[1]
@@ -114,23 +115,19 @@ def test_pythonhome_is_exported_before_the_cwd_change_ds_p2_102(tmp_path):
     MUTATION: restoring the export line (the shipped fix) makes the marker
     show the exact expected value, and the guard goes quiet.
     """
-    root = tmp_path / "rootfs"
-    bin_dir = tmp_path / "fakebin"
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    marker = tmp_path / "pythonhome-seen"
-    script = bin_dir / "python3"
-    script.write_text(
-        f"#!/bin/sh\nprintf '%s' \"$PYTHONHOME\" > {marker}\nexit 0\n",
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
-    proc = _run(root, bin_dir)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert marker.is_file(), "python3 was never invoked — self-test did not run"
-    assert marker.read_text() == f"{root}/", (
-        f"PYTHONHOME was {marker.read_text()!r}, expected {root}/ — "
+    # DS-P2.441: the same append-and-wait recorder as the stdlib-layout tests below (a never-invoked python3 fails
+    # there as "only 0 of 3 python3 calls recorded").
+    root, seen = _pythonhome_seen(tmp_path, None)
+    assert seen == f"{root}/", (
+        f"PYTHONHOME was {seen!r}, expected {root}/ — "
         "the DS-P2.102 cwd-sensitive prefix-detection defect regressed"
     )
+
+
+#: S99deepskopion-stream `start` runs python3 three times: the `-c print(1)` self-test, arm_datalogger_defaults,
+#: and the daemon, which it launches in the background and does not wait for.
+_PYTHON3_CALLS = 3
+_SEEN_TIMEOUT_S = 10.0
 
 
 def _pythonhome_seen(tmp_path, stdlib_rel):
@@ -141,14 +138,30 @@ def _pythonhome_seen(tmp_path, stdlib_rel):
     bin_dir.mkdir(parents=True, exist_ok=True)
     marker = tmp_path / "pythonhome-seen"
     script = bin_dir / "python3"
+    # DS-P2.441: each call appends one whole line (one small O_APPEND write). The old `printf > marker` truncated
+    # the file and then wrote it, so a read while the backgrounded daemon call was rewriting it saw '' (measured
+    # 7 of 800 under 16-way parallel load on f3c06124).
     script.write_text(
-        f"#!/bin/sh\nprintf '%s' \"$PYTHONHOME\" > {marker}\nexit 0\n",
+        f"#!/bin/sh\nprintf '%s\\n' \"$PYTHONHOME\" >> {marker}\nexit 0\n",
         encoding="utf-8",
     )
     script.chmod(0o755)
     proc = _run(root, bin_dir)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    return root, marker.read_text()
+    # The daemon call is backgrounded, so wait (bounded) until every call has written its line.
+    deadline = time.monotonic() + _SEEN_TIMEOUT_S
+    lines: list[str] = []
+    while time.monotonic() < deadline:
+        text = marker.read_text() if marker.exists() else ""
+        lines = text.split("\n")[:-1]
+        if len(lines) >= _PYTHON3_CALLS and text.endswith("\n"):
+            break
+        time.sleep(0.02)
+    assert len(lines) >= _PYTHON3_CALLS, (
+        f"only {len(lines)} of {_PYTHON3_CALLS} python3 calls recorded PYTHONHOME within {_SEEN_TIMEOUT_S} s: "
+        f"{lines!r}")
+    assert len(set(lines)) == 1, f"the python3 calls saw different PYTHONHOME values: {lines!r}"
+    return root, lines[0]
 
 
 def test_pythonhome_follows_a_usr_lib_stdlib_ds_p2_157(tmp_path):

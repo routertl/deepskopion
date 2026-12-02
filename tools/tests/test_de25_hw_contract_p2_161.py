@@ -45,6 +45,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from export_inputs import require  # DS-P1.136: names the dropped input in the public export
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "runtimes" / "hw.yml"
@@ -214,6 +215,7 @@ def test_falsifier_receipts_are_explicit_mock_runs_not_silicon_claims():
     earned (leased, validated, REA identity CONFIRMED). Neither shape may
     masquerade as the other.
     """
+    runs = []
     for claim in CLAIMS:
         red = _requirements()[claim]["falsifier"]
         logs = sorted((ROOT / "runs" / "hw" / red).glob("*/run.json"))
@@ -224,10 +226,15 @@ def test_falsifier_receipts_are_explicit_mock_runs_not_silicon_claims():
         assert chain["leased"] is True, f"{red}: silicon receipt was not taken under a lease"
         assert chain["status"] == "validated", f"{red}: unvalidated receipt posing as live evidence"
         assert chain["bitstream_identity"]["outcome"] == "CONFIRMED", red
+        runs.append((red, run))
+    # DS-P1.136: the verdict check reads DS-P2.165's witness manifest, which the public export drops; it runs after
+    # every claim's receipt checks above, so the export still judges all of them before it skips here.
+    require("tools/tests/data/ds_p2_165_witness/images.json")
+    from de25_witness_manifests import p2165_receipt_ids
+    for red, run in runs:
         # DS-P2.267: the filed preamble finding holds for DS-P2.165's receipts; a
         # falsifier recorded since (registered sibling witness) must be exactly
         # demonstrated_broken.
-        from de25_witness_manifests import p2165_receipt_ids
         expected = ("unexpected_fail" if red in p2165_receipt_ids()
                     else "demonstrated_broken")
         assert run["conclusion"]["req_status"] == expected, (

@@ -16,8 +16,10 @@ Covers:
   CAN-REQ-16  non-linear DLC 0..64 table (3, 16, 20, 64 byte cases)
   CAN-REQ-18  stuff-count gray + EVEN parity → fd_aux; a parity mismatch raises
               stuff_count_error (0x45)
-  CAN-REQ-19/20  CRC-17 (<=16 B) vs CRC-21 (>16 B) selection + the crc_error compare
-  CAN-REQ-22  STUFF_MODE high in the stuff-count + CRC fields (fixed stuffing)
+  CAN-REQ-19  the crc_error compare on a CRC-17 mismatch
+Also: the CRC-17 (<=16 B) vs CRC-21 (>16 B) selection by payload length is checked; CAN-REQ-20's
+mismatch half is not checked in this file.
+  CAN-REQ-17  STUFF_MODE high in the stuff-count + CRC fields (fixed stuffing)
 """
 import sys
 from pathlib import Path
@@ -29,6 +31,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
@@ -182,6 +185,7 @@ def _diff(got, exp):
 
 
 @cocotb.test()
+@requires("CAN-REQ-12", "CAN-REQ-13", "CAN-REQ-17")
 async def fd_standard_brs_crc17(dut):
     """Standard FD, BRS=1, ESI=0, DLC=3 (3 B → CRC-17), parity OK. RATE_SEL+STUFF_MODE fire."""
     await reset(dut)
@@ -193,11 +197,12 @@ async def fd_standard_brs_crc17(dut):
     got, seen = await run_fd_frame(dut, ds, crc17=0x1ABCD)     # computed==captured → no crc_error
     assert got == exp, _diff(got, exp)
     assert seen["rate"] == 1, "RATE_SEL never asserted for a BRS=1 FD frame (CAN-REQ-13)"
-    assert seen["stuff_mode"] == 1, "STUFF_MODE never asserted in FD stuff-count/CRC (CAN-REQ-22)"
+    assert seen["stuff_mode"] == 1, "STUFF_MODE never asserted in FD stuff-count/CRC (CAN-REQ-17)"
     dut._log.info(f"PASS fd_standard — DLC3 CRC17 BRS=1: {len(got)} msgs byte-exact, RATE_SEL+STUFF_MODE OK")
 
 
 @cocotb.test()
+@requires("CAN-REQ-12", "CAN-REQ-13", "CAN-REQ-15", "CAN-REQ-17")
 async def fd_extended_no_brs(dut):
     """Extended FD (29-bit), BRS=0 → RATE_SEL must STAY LOW; STUFF_MODE still fires."""
     await reset(dut)
@@ -209,11 +214,12 @@ async def fd_extended_no_brs(dut):
     got, seen = await run_fd_frame(dut, ds, crc17=0x0BEEF)
     assert got == exp, _diff(got, exp)
     assert seen["rate"] == 0, "RATE_SEL asserted on a BRS=0 frame — must stay nominal (CAN-REQ-13)"
-    assert seen["stuff_mode"] == 1, "STUFF_MODE never asserted (CAN-REQ-22)"
+    assert seen["stuff_mode"] == 1, "STUFF_MODE never asserted (CAN-REQ-17)"
     dut._log.info(f"PASS fd_extended — 29-bit, BRS=0 (RATE_SEL stayed low), ESI=1: {len(got)} msgs byte-exact")
 
 
 @cocotb.test()
+@requires("CAN-REQ-16")
 async def fd_64byte_crc21(dut):
     """DLC=0xF → 64 bytes (CAN-REQ-16 max), selects CRC-21 (CAN-REQ-20)."""
     await reset(dut)
@@ -230,6 +236,7 @@ async def fd_64byte_crc21(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-16")
 async def fd_crc17_crc21_boundary(dut):
     """DLC=0xA (16 B) uses CRC-17; DLC=0xB (20 B) uses CRC-21 (CAN-REQ-19/20 boundary)."""
     await reset(dut)
@@ -250,6 +257,7 @@ async def fd_crc17_crc21_boundary(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-18")
 async def fd_stuffcount_parity_error(dut):
     """ADVERSARIAL: a stuff-count with WRONG parity raises stuff_count_error (CAN-REQ-18)."""
     await reset(dut)
@@ -265,6 +273,7 @@ async def fd_stuffcount_parity_error(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-19")
 async def fd_crc_mismatch_raises_crc_error(dut):
     """The crc_error COMPARE: computed != captured → crc_error (CAN-REQ-19, compare only)."""
     await reset(dut)

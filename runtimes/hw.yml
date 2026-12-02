@@ -8,7 +8,7 @@
 #
 # Scope is the shipped DE25 capture path. “Trigger” below means the implemented
 # edge-datalogger software read-trigger (CONFIG payload 0b11), not the planned
-# semantic TRIG_MATCH engine in docs/REQUIREMENTS_ROADMAP.md R7.
+# semantic TRIG_MATCH engine.
 #
 # Limits come from RTL/software specifications, never a measured run. The
 # checked-in runs/hw/<REQ>/*/run.json files are DE25 silicon receipts with a

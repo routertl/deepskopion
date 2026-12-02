@@ -1,89 +1,50 @@
-# GitHub Synchronization Architecture
+# GitHub Synchronization
 
-This document describes the repository synchronization model between the canonical Bitbucket repository and the public GitHub repository.
-
----
-
-## 1. Overview
-
-Deepskopion maintains two repository homes:
-
-1. **Bitbucket (Canonical / Hardware Bench Integration)**
-   - Authoritative source of truth for ongoing engineering, internal design reviews, and automated hardware qualification on physical FPGA test benches.
-   - Hosts full internal test suites, hardware captures, and board infrastructure automation.
-
-2. **GitHub (Public Distribution & Community Collaboration)**
-   - Public open-source mirror and distribution point for the FPGA datalogger design, capture daemons, protocol specifications, and user documentation.
-   - Receives community contributions, issue reports, bug fixes, and third-party board ports.
+The public GitHub repository is generated from the project's private development repository. Each export is one
+commit; changes accepted on GitHub return to the development repository and reach GitHub again with the next export.
 
 ---
 
-## 2. Orphan Tree Architecture
+## Export model
 
-GitHub is populated from a **fresh `git init` over a scrubbed working tree**, rather than a history rewrite of Bitbucket:
+GitHub is populated from a fresh tree of released files, not from a rewrite of the development history:
 
-- **No historical exposure**: Historical commits in an internal repository can retain transient build outputs, preliminary internal design notes, or credentials. Rewriting history (`git filter-repo`) carries risks of retaining historical artifacts in git packfiles.
-- **Scrubbed working tree**: Every export generates an orphan working tree containing only released files, strictly excluding internal documentation, automation configs, and commercial models via the export drop list.
-- **Reproducible provenance**: Every sync commit created in the GitHub repository is stamped with clear provenance lines referencing the authoritative Bitbucket source commit hash and timestamp.
+- Each export starts from a scrubbed working tree that holds only released files. The export drop list in
+  `tools/public_artifact_hygiene.py` excludes internal documentation, automation configuration and private modules.
+- Each export commit carries `Source-Commit` and `Source-Date` lines naming the development commit it was made from.
 
 ---
 
-## 3. Bidirectional Sync Direction
+## Outbound sync (development repository → GitHub)
 
-Synchronization operates as a continuous, re-runnable lifecycle across two explicit directions:
-
-```
-                  ┌──────────────────────────────┐
-                  │          Bitbucket           │
-                  │   (Canonical Development     │
-                  │    & Hardware Validation)    │
-                  └──────────────┬───────────────┘
-                                 │
-                   Outbound Sync │ tools/export_github.py
-                   (Automated)   │ Hygiene gate exit condition
-                                 ▼
-                  ┌──────────────────────────────┐
-                  │            GitHub            │
-                  │     (Public Distribution     │
-                  │    & Community PR Hub)       │
-                  └──────────────┬───────────────┘
-                                 │
-                    Inbound Sync │ PR review & fetch
-                    (Manual/PR)  │ HW bench qualification
-                                 ▼
-                  ┌──────────────────────────────┐
-                  │          Bitbucket           │
-                  │    (Reconciled & Tested)     │
-                  └──────────────────────────────┘
-```
-
-### Outbound Sync (Bitbucket → GitHub)
-
-1. Qualified changes on the Bitbucket repository are ready for public release.
-2. The export script (`tools/export_github.py`) runs from a separate checkout at the source commit, targeting a clone of the public repository:
+1. The export script (`tools/export_github.py`) runs from a separate checkout at the source commit, into a clone of
+   the public repository:
    ```bash
    git worktree add --detach /path/to/export-worktree <source-sha>
    cd /path/to/export-worktree
    python3 tools/export_github.py --dest /path/to/github/repo --sha <source-sha>
    ```
-   The hygiene gate that judges an export is the one the source commit ships. From a checkout at any other commit, or one with tracked changes, the script refuses before it writes anything to `--dest`.
-3. The script executes the following stages:
-   - **Tracked file export**: Extracts tracked files from the specified Bitbucket commit hash.
-   - **Drop list exclusion**: Filters out internal documentation, internal agent workflows, and private modules.
-   - **Host path regeneration**: Sanitizes any host-specific paths in generation reports and verifies that large binary overlays adhere to clean pointer specifications.
-   - **Hygiene gate validation**: Runs `tools/public_artifact_hygiene.py --export-gate`. If any secret, credential, internal reference, or developer path is detected, the script **refuses to proceed and aborts before any git commit is created**.
-   - **Provenance stamping**: Produces a single commit on the destination branch containing `Source-Commit` and `Source-Date` headers.
-4. The stamped commit is pushed to GitHub.
+   The hygiene gate that judges an export is the one the source commit ships. From a checkout at any other commit,
+   or one with tracked changes, the script stops before it writes anything to `--dest`.
+2. The script runs these stages:
+   - Tracked file export: the tracked files of the source commit.
+   - Drop list exclusion: internal documentation, automation configuration and private modules are left out.
+   - Host path regeneration: host-specific paths in generation reports are rewritten, and large binary overlays are
+     checked against their pointer specifications.
+   - Hygiene gate: `tools/public_artifact_hygiene.py --export-gate`. A secret, credential, internal reference or
+     developer path stops the export before any commit is created.
+   - Provenance: one commit on the destination branch with `Source-Commit` and `Source-Date` lines.
+3. The commit is pushed to GitHub.
 
-### Inbound Sync (GitHub → Bitbucket)
+## Inbound sync (GitHub → development repository)
 
-1. External contributors submit issues and pull requests on GitHub following the guidelines in `CONTRIBUTING.md`.
-2. PRs are reviewed by maintainers for alignment with protocol contracts and architecture.
-3. Maintainers fetch the contributor branch into an isolated Bitbucket worktree:
+1. Issues and pull requests are submitted on GitHub following `CONTRIBUTING.md`.
+2. Maintainers review a pull request against the protocol contracts and the architecture.
+3. The pull request branch is fetched into the development repository:
    ```bash
    git fetch github pull/<PR_ID>/head:pr-<PR_ID>
    git checkout pr-<PR_ID>
    ```
-4. The contributor's gateware and software changes undergo physical hardware validation on real FPGA development boards.
-5. Once physical verification passes and regression suites are green, the PR is merged into Bitbucket.
-6. The next outbound sync cycle automatically reflects the merged contribution on GitHub with full provenance.
+4. Gateware and software changes are checked on the FPGA boards, and the regression suites run.
+5. When both pass, the change is merged into the development repository.
+6. The next outbound export carries the merged change to GitHub, with its provenance lines.

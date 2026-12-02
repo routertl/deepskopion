@@ -21,6 +21,11 @@ from test_cli_configurator import _FIXTURES_DIR  # also puts tools/datalogger-bu
 
 import hier_calibration as hc  # noqa: E402
 
+_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(_ROOT / "tools" / "tests"))
+from export_inputs import require  # noqa: E402  (DS-P1.136: the vendor CSV is dropped in the public export)
+_OLD_FIXTURE_REL = "tools/datalogger-builder/tests/fixtures/pfsoc_compile_netlist_hier_resources.csv"
+
 TOOL = Path(hc.__file__)
 OLD_FIXTURE = _FIXTURES_DIR / "pfsoc_compile_netlist_hier_resources.csv"
 POST_REFACTOR = _FIXTURES_DIR / "pfsoc_hier_u_fabric_excerpt.csv"
@@ -53,7 +58,9 @@ def test_cli_sums_the_post_refactor_gather_under_u_fabric():
 
 
 def test_the_pre_refactor_fixture_still_sums_under_its_own_prefix():
-    rows = hc.load_hier_csv(OLD_FIXTURE)
+    old_fixture = require(_OLD_FIXTURE_REL)
+    assert old_fixture.resolve() == OLD_FIXTURE.resolve()
+    rows = hc.load_hier_csv(old_fixture)
     assert len(hc.rows_under(rows, OLD_GATHER, OLD_FIXTURE)) == 189
 
 

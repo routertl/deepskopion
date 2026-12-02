@@ -5,7 +5,7 @@
 # frame FSM, captures arbitration ID + control + data + CRC-15, and emits 32-bit
 # zs_msg messages on DOMAIN_CAN (0xA, system_ids.yml). Complementary to:
 #   * hw/rtl/datalogger/can/can_datalogger_protocol.yml   (the HW word format)
-#   * hw/rtl/datalogger/can/CAN_DATALOGGER_SCOPING.md      (architecture + build plan)
+#   * hw/rtl/datalogger/can/FDD.md                         (the design document)
 #   * deepskopion/system_ids.yml                     (the domain code)
 #
 # Each CAN-REQ-N is referenced by >=1 cocotb test via @requires(CAN-REQ-N) once
@@ -34,22 +34,30 @@ functional_contract:
     kind: behavioral
     desc: >-
       Lifecycle — on the CONFIG enable rising edge emit one event ENABLED (0x03)
-      carrying device_id; on the disable edge emit DISABLED (0x00). Shared
-      datalogger lifecycle convention.
+      carrying device_id on `CAN_MSG_OUT`; on the disable edge emit DISABLED (0x00).
+      Shared datalogger lifecycle convention.
 
   - id: CAN-REQ-3
     kind: behavioral
     desc: >-
       Standard data frame (11-bit) — a clean 2.0A data frame with a known ID and
-      0..8 data bytes produces: frame_begin, control(IDE=0,RTR=0,DLC), 2 id_payload
+      0..8 data bytes produces, on `CAN_MSG_OUT` (each word qualified by
+      `CAN_MSG_VLD`): frame_begin, control(IDE=0,RTR=0,DLC), 2 id_payload
       bytes, DLC data_payload bytes, 2 crc_payload bytes, ack_observed, frame_end —
       all routed to the CAN device_id, the ID + data bytes byte-exact (MSB-first).
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "Data frame, base format (11-bit identifier): SOF, arbitration field, control field, data field, CRC field, ACK field, EOF"
 
   - id: CAN-REQ-4
     kind: behavioral
     desc: >-
-      Extended data frame (29-bit) — a 2.0B frame yields control(IDE=1) + 4
-      id_payload bytes; the reassembled 29-bit identifier matches the driven value.
+      Extended data frame (29-bit) — a 2.0B frame yields, on `CAN_MSG_OUT`,
+      control(IDE=1) + 4 id_payload bytes; the reassembled 29-bit identifier matches
+      the driven value.
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "Data frame, extended format (29-bit identifier): SRR and IDE recessive, 18-bit identifier extension"
 
   - id: CAN-REQ-5
     kind: behavioral
@@ -57,19 +65,28 @@ functional_contract:
       Bit de-stuffing — a frame whose ID/data force >=5 consecutive identical
       bits (stuff bits inserted on the wire) decodes to the ORIGINAL unstuffed
       ID/data; the inserted stuff bits never appear in id/data payloads.
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "Bit stuffing: after five consecutive bits of equal value a complementary bit is inserted, SOF to the end of the CRC sequence"
 
   - id: CAN-REQ-6
     kind: behavioral
     desc: >-
-      Remote frame (RTR=1) — control carries RTR=1 and DLC, and NO data_payload
-      messages are emitted (remote frames have no data field).
+      Remote frame (RTR=1) — control on `CAN_MSG_OUT` carries RTR=1 and DLC, and NO
+      data_payload messages are emitted (remote frames have no data field).
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "Remote frame: RTR bit recessive, no data field; the DLC is transmitted"
 
   - id: CAN-REQ-7
     kind: behavioral
     desc: >-
       CRC validation — the datalogger computes CRC-15 over the de-stuffed frame and
-      emits crc_payload (the captured CRC); a deliberately corrupted CRC raises a
-      crc_error event, a good CRC does not.
+      emits crc_payload (the captured CRC) on `CAN_MSG_OUT`; a deliberately corrupted
+      CRC raises a crc_error event record, a good CRC does not.
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "CRC field (classic): CRC-15 over the destuffed SOF..data, generator x^15+x^14+x^10+x^8+x^7+x^4+x^3+1; CRC error detection"
 
   - id: CAN-REQ-8
     kind: behavioral
@@ -80,15 +97,18 @@ functional_contract:
   - id: CAN-REQ-9
     kind: behavioral
     desc: >-
-      ACK observation — a dominant ACK slot raises ack_observed; an all-recessive
-      ACK slot raises ack_error (nobody on the bus ACKed).
+      ACK observation — a dominant ACK slot raises ack_observed on `CAN_MSG_OUT`; an
+      all-recessive ACK slot raises ack_error (nobody on the bus ACKed).
 
   - id: CAN-REQ-10
     kind: behavioral
     desc: >-
       Back-to-back frames — two frames separated by the minimum interframe space
-      are both fully captured (the FSM returns to idle and re-arms on the next SOF;
-      no field bleeds across the frame_end/frame_begin boundary).
+      are both fully captured on `CAN_MSG_OUT` (the FSM returns to idle and re-arms on
+      the next SOF; no field bleeds across the frame_end/frame_begin boundary).
+    spec:
+      - doc: "ISO 11898-1:2015"
+        clause: "Interframe space: intermission of three recessive bits between frames"
 
   - id: CAN-REQ-11
     kind: behavioral
@@ -209,6 +229,9 @@ functional_contract:
       - doc: "ISO 11898-1:2015"
         clause: "CRC_17 polynomial"
         constant: "CAN-FD.CRC17=0x1685B"
+        # coverage-map reports "ASSET GAP ... no BFM EMITS it" for this corner although
+        # hw/sim/cocotb/can_bfm.py declares EMITS = ("CAN-FD.CRC17", "CAN-FD.CRC21"):
+        # the EMITS scan never reaches that file (RTL-P2.2714).
       - doc: "BOSCH CAN with Flexible Data-Rate Specification v1.0 (2012)"
         clause: "§3.1.2 (CRC Field, CRC_17)"
       - doc: "reveng CRC catalogue"
@@ -225,6 +248,7 @@ functional_contract:
       - doc: "ISO 11898-1:2015"
         clause: "CRC_21 polynomial"
         constant: "CAN-FD.CRC21=0x102899"
+        # coverage-map ASSET GAP for this corner: RTL-P2.2714 (see CAN-REQ-19).
       - doc: "BOSCH CAN with Flexible Data-Rate Specification v1.0 (2012)"
         clause: "§3.1.2 (CRC Field, CRC_21)"
       - doc: "reveng CRC catalogue"
@@ -270,7 +294,8 @@ functional_contract:
     desc: >-
       Runtime data-phase prescaler via BANKED config (DS-P3.108b) — the CAN-FD
       data-phase bit period is SW-settable at runtime through a BANKED DATALOGGER_CONFIG
-      word on the CAN datalogger's OWN device_id (one id, no pseudo-id). Payload bit
+      word, written on the `CONFIG` port and held in `DataCyc`, on the CAN datalogger's OWN
+      device_id (one id, no pseudo-id). Payload bit
       [10] is a type bit: 0 ⇒ primary {bit_prescaler[9:1], enable[0]}; 1 ⇒ data
       bank, whose [9]=0 sub-word is {data_cyc_per_bit[8:0]} (max 511; [9]=1 carries
       the sample points, CAN-REQ-26). Two config_control instances on the same id latch the
@@ -290,22 +315,20 @@ functional_contract:
     desc: >-
       FD CRC coverage independence across the back-to-back boundary (the FD analog of
       CAN-REQ-10, for the CRC verdict). A CAN-FD frame's FD CRC coverage (the
-      FdCrcCovered window over SOF..stuff-count) MUST be independent of any preceding
+      covered bits from SOF through the stuff count) MUST be independent of any preceding
       frame at the minimum interframe space: the SAME FD frame driven standalone and
-      driven immediately after another frame must yield a BIT-IDENTICAL computed FD
-      CRC (CRC17/21_COMPUTED), and therefore the same crc_error verdict. No covered bit
+      driven immediately after another frame must yield the same computed FD CRC
+      (`Crc17Computed` / `Crc21Computed`), equal to that frame's known-good CRC, and
+      therefore the same crc_error verdict. No covered bit
       may bleed across the frame_end→SOF boundary — neither the SOF first-covered bit
       dropped, nor a boundary bit counted on the wrong side of the R.State register
       update, nor stale CRC-engine state carried from the previous frame. ADVERSARIAL:
       drives the same FD frame standalone and back-to-back and asserts the datalogger's
-      internal Crc17/21_COMPUTED is identical (the crc_error boolean alone is blind
-      here — an arbitrary wire CRC makes it always-present; the COMPUTED value is the
-      discriminator). Per the bug-finding-is-success rule this test is EXPECTED to fail
-      until DS-T2.49 is fixed — a green run is the yellow flag. INCIDENT (DS-T2.49):
-      the datalogger emitted a spurious crc_error storm (~1 per frame) on back-to-back FD
-      frames while the bus was verifiably clean (CTU controllers ERROR-ACTIVE, TEC/REC=0,
-      no error frames); RTL-localized to the FD_CRC_EN = BIT_VALID and FdCrcCovered(R.State)
-      coverage gate (line 298), asymmetric vs the de-stuffed-gated classic CRC_EN (line 294).
+      `Crc17Computed` / `Crc21Computed` equals the frame's silicon-golden CRC both ways (a
+      comparison of the two copies alone cannot see a CRC both get equally wrong).
+      DS-T2.49 (closed, fix 86b0c6c1 "correct CAN-FD CRC-17/21 coverage + ISO init
+      preset"): on silicon the datalogger raised a spurious crc_error on every FD frame;
+      the silicon goldens of test_can_fd_crc_golden.py guard that fix.
     spec:
       - doc: "ISO 11898-1:2015"
         clause: "FD CRC field coverage; interframe space (IFS) ≥3 recessive bits; each frame independently CRC-protected"
@@ -314,7 +337,8 @@ functional_contract:
     kind: behavioral
     desc: >-
       The nominal and data sample points follow the bus (DS-T2.97). Both are
-      software-set fractions of their own bit in 1/256 — bank-1 sub-words [9]=1, [8]=0
+      software-set (written on the `CONFIG` port, held in `NomSpFrac` / `DataSpFrac`)
+      fractions of their own bit in 1/256 — bank-1 sub-words [9]=1, [8]=0
       nominal / [8]=1 data, 0 ⇒ 192 (75 %), reset 192 — and each latches only from
       its own sub-word: a data_cyc write leaves both sample points unchanged and a
       sample-point write leaves data_cyc unchanged. A CAN FD transmitter switches to

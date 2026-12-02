@@ -33,7 +33,6 @@ hardware:
   platform: polarfire-soc-discovery
   platform_strict: true
   tool: libero
-  tool_path: /opt/microchip/libero_soc/Libero_SoC
   tool_version: '2025.2'
   idcode: '0x0F8181CF'            # MEASURED live FlashPro5 chain (MPFS095T; skill §Physical, DS-P2.132 pfsoc_ka_a)
   pins:

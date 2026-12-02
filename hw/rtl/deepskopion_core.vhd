@@ -349,7 +349,7 @@ architecture rtl of deepskopion_core is
   -- wired-AND: dominant '0' wins, recessive '1' idle), so no transceiver is
   -- needed for bring-up. A configured can_datalogger taps it as board pin
   -- CAN_BUS (DS-P1.66). Idle (both controllers recessive) → can_bus_w = '1',
-  -- so this is harmless when CAN is unused. See docs/BRING_UP_CAN.md.
+  -- so this is harmless when CAN is unused.
   signal can0_phy_tx_w  : std_logic;   -- PS CAN0 controller TX (into the AND)
   signal can1_phy_tx_w  : std_logic;   -- PS CAN1 controller TX (into the AND)
   signal can_bus_w      : std_logic;   -- the wired-AND bus (→ both RX + datalogger)

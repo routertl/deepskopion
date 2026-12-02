@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : qspi_datalogger
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-02-11
 -- Last update: 2025-02-11
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: QSPI raw data datalogger
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -58,7 +60,7 @@ entity qspi_datalogger is
       --
       QSPI_ERRORS : out std_logic_vector(G_ERROR_WIDTH-1 downto 0)
       );
-end qspi_datalogger;
+end entity qspi_datalogger;
 
 
 architecture rtl of qspi_datalogger is
@@ -66,7 +68,8 @@ architecture rtl of qspi_datalogger is
   -----------------------------------------------------------------------------
   -- Constants
   -----------------------------------------------------------------------------
-  constant C_QSPI_DEV_ID_UNS           : std_logic_vector(G_QSPI_ID_WIDTH-1 downto 0) := std_logic_vector(to_unsigned(G_QSPI_DEV_ID, G_QSPI_ID_WIDTH));
+  constant C_QSPI_DEV_ID_UNS           : std_logic_vector(G_QSPI_ID_WIDTH-1 downto 0) :=
+    std_logic_vector(to_unsigned(G_QSPI_DEV_ID, G_QSPI_ID_WIDTH));
   constant C_SHIFT_REG_WIDTH           : integer := 8;
   constant C_SHIFT_REG_CNT_WIDTH       : integer := integer(ceil(log2(real(C_SHIFT_REG_WIDTH))));
   -- DS-P3.92: derive the SCLK-stuck timeout from the sample-clock frequency so
@@ -99,19 +102,19 @@ architecture rtl of qspi_datalogger is
   -----------------------------------------------------------------------------
   -- Types
   -----------------------------------------------------------------------------
-  type t_fsmQspi is (STOP, WAIT_START, IDLE, SAMPLING, PAD_PACKET);
-  type t_fsmSeq is (IDLE, GENERATE_PACKET_A, GENERATE_PACKET_B, SEND_EVENT);
+  type t_fsm_qspi is (STOP, WAIT_START, IDLE, SAMPLING, PAD_PACKET);
+  type t_fsm_seq is (IDLE, GENERATE_PACKET_A, GENERATE_PACKET_B, SEND_EVENT);
 
-  type t_qspiByte is array(0 to C_QSPI_DATA_PINS-1) of std_logic_vector(C_SHIFT_REG_WIDTH-1 downto 0);
+  type t_qspi_byte is array(0 to C_QSPI_DATA_PINS-1) of std_logic_vector(C_SHIFT_REG_WIDTH-1 downto 0);
 
   -----------------------------------------------------------------------------
   -- Signals
   -----------------------------------------------------------------------------
 
-  signal fsmQspi_r     : t_fsmQspi := STOP;
-  signal fsmQspi_n     : t_fsmQspi;
+  signal fsmQspi_r     : t_fsm_qspi := STOP;
+  signal fsmQspi_n     : t_fsm_qspi;
 
-  signal fsmSeq_r      : t_fsmSeq := IDLE;
+  signal fsmSeq_r      : t_fsm_seq := IDLE;
 
   signal qspiPinsFilter : std_logic_vector(G_QSPI_PINS-1 downto 0);
   signal qspiCSn        : std_logic;
@@ -125,7 +128,7 @@ architecture rtl of qspi_datalogger is
   signal csFallingEdge   : std_logic;
   signal csFallingEdge_r : std_logic := '0';
   --
-  signal qspiSrQx_r    : t_qspiByte := (others => (others => '0'));
+  signal qspiSrQx_r    : t_qspi_byte := (others => (others => '0'));
   --
   signal bufferPayload_r : std_logic := '0';
   signal bufferPayload_n : std_logic;
@@ -169,7 +172,7 @@ architecture rtl of qspi_datalogger is
     -- The QSPI datalogger samples the QSPI signals on the rising edge of the SCLK
     -- Then, it shifts the bits into a 8-bit buffer, preparing a packet out of it.
     -- The process starts when the CSn signal goes low and ends when it goes high.
-    -- If CS goes high before the 8-bit buffer is completed, the buffer is padded. 
+    -- If CS goes high before the 8-bit buffer is completed, the buffer is padded.
     -- There are three types of events: CSn down, CSn up and start/stop of the datalogger (CONFIG)
 
     GEN_PIN_WIRES : for i in 0 to C_QSPI_DATA_PINS-1 generate
@@ -231,7 +234,7 @@ architecture rtl of qspi_datalogger is
             clockPolarity_r <= '0';
           end if;
         end if;
-    end process;
+    end process pr_detect_cpol;
 
     -- Support for the 4 SPI modes
       qspiCE <= '1' when (qspiCSn = '0') and (
@@ -330,7 +333,7 @@ architecture rtl of qspi_datalogger is
             end loop;
           end if; -- RST
         end if; -- CLK
-    end process;
+    end process pr_reg_qx;
 
     pr_timeout : process(CLK)
     begin
@@ -348,7 +351,7 @@ architecture rtl of qspi_datalogger is
             timeOutError_r <= '0';
           end if;
         end if;
-    end process;
+    end process pr_timeout;
 
 
     --------------------------------------------------------------------
@@ -368,7 +371,7 @@ architecture rtl of qspi_datalogger is
     eventPkt   <= C_QSPI_DEV_ID_UNS & C_QSPI_PACKET_EVENT_TYPE & tsEvent_r & eventPktBuff_r;
     defaultPkt <= C_QSPI_DEV_ID_UNS & C_QSPI_PACKET_ERROR_TYPE & C_RESERVED_BYTE & C_RESERVED_BYTE & C_RESERVED_BYTE;
 
-    nsl_fsm : process(all)
+    pr_nsl_fsm : process(all)
     begin
         fsmQspi_n       <= fsmQspi_r;
         cntSamples_n    <= cntSamples_r;
@@ -465,11 +468,11 @@ architecture rtl of qspi_datalogger is
           when others =>
             fsmQspi_n <= IDLE;
         end case;
-    end process;
+    end process pr_nsl_fsm;
 
     -- Register NSL
 
-    nsl_reg : process(CLK)
+    pr_nsl_reg : process(CLK)
     begin
       if rising_edge(CLK) then
         fsmQspi_r       <= fsmQspi_n;
@@ -484,13 +487,13 @@ architecture rtl of qspi_datalogger is
           fsmQspi_r     <= STOP;
         end if;
       end if;
-    end process;
+    end process pr_nsl_reg;
 
     --------------------------------------------------------------------
     -- Sequence the delivery of the packets
     --------------------------------------------------------------------
 
-    seq_deliver : process(CLK)
+    pr_seq_deliver : process(CLK)
     begin
       if rising_edge(CLK) then
         msgVld_r   <= '0';
@@ -516,7 +519,7 @@ architecture rtl of qspi_datalogger is
               fsmSeq_r <= GENERATE_PACKET_A;
             end if;
           when GENERATE_PACKET_A =>
-          -- The generation 
+          -- The generation
             payloadPendint_r <= '0';
             if QSPI_MSG_RDY = '1' then
               msg2Send_r <= payloadA;
@@ -548,7 +551,7 @@ architecture rtl of qspi_datalogger is
           payloadPendint_r <= '0';
         end if;
       end if; -- CLK
-    end process;
+    end process pr_seq_deliver;
 
 
     -- Output message
@@ -560,102 +563,100 @@ architecture rtl of qspi_datalogger is
 
     -- Debug
     GEN_ILA: if G_ILA_EN = 1 generate
-        signal msgVld_d   : std_logic;
-        signal msg2Send_d : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
-        signal config_d   : std_logic_vector(G_CONFIG_WIDTH-1 downto 0);
-        signal newEvent_d : std_logic;
-        signal eventPending_d : std_logic;
-        signal payloadPending_d : std_logic;
-        signal bufferPayload_d : std_logic;
-        signal cntSamples_d    : unsigned(C_SHIFT_REG_CNT_WIDTH-1 downto 0);
-        signal qspiPinsFilter_d : std_logic_vector(G_QSPI_PINS-1 downto 0);
-        signal fsmQspi_d : integer range 0 to 4;
-        signal fsmSeq_d  : integer range 0 to 3;
+        signal msgVldIla_r   : std_logic;
+        signal msg2SendIla_r : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
+        signal configIla_r   : std_logic_vector(G_CONFIG_WIDTH-1 downto 0);
+        signal newEventIla_r : std_logic;
+        signal eventPendingIla_r : std_logic;
+        signal payloadPendingIla_r : std_logic;
+        signal bufferPayloadIla_r : std_logic;
+        signal cntSamplesIla_r    : unsigned(C_SHIFT_REG_CNT_WIDTH-1 downto 0);
+        signal qspiPinsFilterIla_r : std_logic_vector(G_QSPI_PINS-1 downto 0);
+        signal fsmQspiIla_r : integer range 0 to 4;
+        signal fsmSeqIla_r  : integer range 0 to 3;
         --
-        signal sclkRisingEdge_d  : std_logic;
-        signal sclkFallingEdge_d : std_logic;
-        signal qspiCE_d          : std_logic;
-        signal csRisingEdge_d    : std_logic;
-        signal csFallingEdge_d   : std_logic;
+        signal sclkRisingEdgeIla_r  : std_logic;
+        signal sclkFallingEdgeIla_r : std_logic;
+        signal qspiCEIla_r          : std_logic;
+        signal csRisingEdgeIla_r    : std_logic;
+        signal csFallingEdgeIla_r   : std_logic;
         --
-        signal timeOutError_d   : std_logic;
-        signal timeOutCnt_d     : unsigned(C_TIMEOUT_CNT_WIDTH-1 downto 0);
+        signal timeOutErrorIla_r   : std_logic;
 
         attribute mark_debug : string;
-        attribute mark_debug of msgVld_d : signal is "true";
-        attribute mark_debug of msg2Send_d : signal is "true";
-        attribute mark_debug of config_d : signal is "true";
-        attribute mark_debug of newEvent_d : signal is "true";
-        attribute mark_debug of eventPending_d : signal is "true";
-        attribute mark_debug of payloadPending_d : signal is "true";
-        attribute mark_debug of bufferPayload_d : signal is "true";
-        attribute mark_debug of cntSamples_d : signal is "true";
-        attribute mark_debug of qspiPinsFilter_d : signal is "true";
-        attribute mark_debug of fsmQspi_d : signal is "true";
-        attribute mark_debug of fsmSeq_d : signal is "true";
-        attribute mark_debug of sclkRisingEdge_d : signal is "true";
-        attribute mark_debug of sclkFallingEdge_d : signal is "true";
-        attribute mark_debug of qspiCE_d : signal is "true";
-        attribute mark_debug of csRisingEdge_d : signal is "true";
-        attribute mark_debug of csFallingEdge_d : signal is "true";
-        attribute mark_debug of timeOutError_d : signal is "true";
+        attribute mark_debug of msgVldIla_r : signal is "true";
+        attribute mark_debug of msg2SendIla_r : signal is "true";
+        attribute mark_debug of configIla_r : signal is "true";
+        attribute mark_debug of newEventIla_r : signal is "true";
+        attribute mark_debug of eventPendingIla_r : signal is "true";
+        attribute mark_debug of payloadPendingIla_r : signal is "true";
+        attribute mark_debug of bufferPayloadIla_r : signal is "true";
+        attribute mark_debug of cntSamplesIla_r : signal is "true";
+        attribute mark_debug of qspiPinsFilterIla_r : signal is "true";
+        attribute mark_debug of fsmQspiIla_r : signal is "true";
+        attribute mark_debug of fsmSeqIla_r : signal is "true";
+        attribute mark_debug of sclkRisingEdgeIla_r : signal is "true";
+        attribute mark_debug of sclkFallingEdgeIla_r : signal is "true";
+        attribute mark_debug of qspiCEIla_r : signal is "true";
+        attribute mark_debug of csRisingEdgeIla_r : signal is "true";
+        attribute mark_debug of csFallingEdgeIla_r : signal is "true";
+        attribute mark_debug of timeOutErrorIla_r : signal is "true";
 
 
 
 
     begin
 
-        process(CLK)
+        pr_ila : process(CLK)
         begin
             if rising_edge(CLK) then
-                msgVld_d          <= msgVld_r;
-                msg2Send_d        <= msg2Send_r;
-                config_d          <= CONFIG;
-                newEvent_d        <= newEvent_r;
-                eventPending_d    <= eventPending_r;
-                payloadPending_d  <= payloadPendint_r;
-                bufferPayload_d   <= bufferPayload_r;
-                cntSamples_d      <= cntSamples_r;
-                qspiPinsFilter_d  <= qspiPinsFilter;
-                sclkRisingEdge_d  <= sclkRisingEdge;
-                sclkFallingEdge_d <= sclkFallingEdge;
-                qspiCE_d          <= qspiCE;
-                csRisingEdge_d    <= csRisingEdge;
-                csFallingEdge_d   <= csFallingEdge;
-                timeOutError_d    <= timeOutError_r;
-                timeOutCnt_d      <= timeOutCnt_r;
+                msgVldIla_r          <= msgVld_r;
+                msg2SendIla_r        <= msg2Send_r;
+                configIla_r          <= CONFIG;
+                newEventIla_r        <= newEvent_r;
+                eventPendingIla_r    <= eventPending_r;
+                payloadPendingIla_r  <= payloadPendint_r;
+                bufferPayloadIla_r   <= bufferPayload_r;
+                cntSamplesIla_r      <= cntSamples_r;
+                qspiPinsFilterIla_r  <= qspiPinsFilter;
+                sclkRisingEdgeIla_r  <= sclkRisingEdge;
+                sclkFallingEdgeIla_r <= sclkFallingEdge;
+                qspiCEIla_r          <= qspiCE;
+                csRisingEdgeIla_r    <= csRisingEdge;
+                csFallingEdgeIla_r   <= csFallingEdge;
+                timeOutErrorIla_r    <= timeOutError_r;
 
                 --
                 case fsmQspi_r is
                     when STOP =>
-                        fsmQspi_d <= 0;
+                        fsmQspiIla_r <= 0;
                     when WAIT_START =>
-                        fsmQspi_d <= 1;
+                        fsmQspiIla_r <= 1;
                     when IDLE =>
-                        fsmQspi_d <= 2;
+                        fsmQspiIla_r <= 2;
                     when SAMPLING =>
-                        fsmQspi_d <= 3;
+                        fsmQspiIla_r <= 3;
                     when PAD_PACKET =>
-                        fsmQspi_d <= 4;
+                        fsmQspiIla_r <= 4;
                     when others =>
-                        fsmQspi_d <= 0;
+                        fsmQspiIla_r <= 0;
                 end case;
                 --
                 case fsmSeq_r is
                     when IDLE =>
-                        fsmSeq_d <= 0;
+                        fsmSeqIla_r <= 0;
                     when GENERATE_PACKET_A =>
-                        fsmSeq_d <= 1;
+                        fsmSeqIla_r <= 1;
                     when GENERATE_PACKET_B =>
-                        fsmSeq_d <= 2;
+                        fsmSeqIla_r <= 2;
                     when SEND_EVENT =>
-                        fsmSeq_d <= 3;
+                        fsmSeqIla_r <= 3;
                     when others =>
-                        fsmSeq_d <= 0;
+                        fsmSeqIla_r <= 0;
                 end case;
             end if;
-        end process;
+        end process pr_ila;
 
     end generate GEN_ILA;
 
-end architecture;
+end architecture rtl;

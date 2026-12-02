@@ -39,6 +39,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 NUM_TQ = 16
@@ -47,6 +48,7 @@ BIT_TIME = NUM_TQ * PRESCALER
 
 T_ID, T_DATA, T_CTRL, T_EVENT, T_CRC, T_FDCTRL, T_FDAUX = 1, 2, 3, 4, 5, 6, 7
 EV_FRAME_BEGIN, EV_FRAME_END = 0x10, 0x20
+EV_CRC_ERR = 0x42
 
 
 def mtype(m):   return (m >> 24) & 0x7
@@ -73,6 +75,7 @@ async def setup(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-25")
 async def fd_b2b_crc_coverage_invariant(dut):
     """CAN-REQ-25 / DS-T2.49 — the same FD frame's computed FD CRC must be identical
     standalone and back-to-back. Bleed ⇒ they differ (the spurious-crc_error root)."""
@@ -146,6 +149,267 @@ async def fd_b2b_crc_coverage_invariant(dut):
                   "decode are frame-independent in functional sim (computed + "
                   "captured + fields). DS-T2.49 does NOT reproduce here ⇒ silicon-only.")
 
+
+@cocotb.test()
+@requires("CAN-REQ-25")
+async def fd_b2b_crc21_coverage_invariant(dut):
+    """CAN-REQ-25, CRC-21 half: the same FD frame with more than 16 data bytes (CRC-21)
+    must compute the same Crc21Computed standalone and right after another frame, and
+    decode to the same message sequence. The CRC-17 tests above never read
+    Crc21Computed, so a CRC-21-only bleed was invisible to them."""
+    await setup(dut)
+    got = []
+    fd21 = []   # Crc21Computed latched at each FDAUX
+    async def collect():
+        while True:
+            await RisingEdge(dut.CLK)
+            if int(dut.CAN_MSG_VLD.value) == 1 and int(dut.CAN_MSG_RDY.value) == 1:
+                m = int(dut.CAN_MSG_OUT.value)
+                assert devid(m) == DEV_ID, f"misrouted dev={devid(m)} m={m:#010x}"
+                got.append((mtype(m), payload(m)))
+                if mtype(m) == T_FDAUX:
+                    fd21.append(int(dut.Crc21Computed.value))
+    cocotb.start_soon(collect())
+    bfm = CanBusBFM(dut.CAN_PINS, dut.CLK, prescaler=PRESCALER)
+    # F: 20 data bytes (DLC 11), CRC-21. P: a different 24-byte frame (DLC 12), CRC-21.
+    F = dict(can_id=0x2AA, data=[0x55, 0xAA] * 10, ide=False, brs=0, esi=0, stuff_count=0)
+    P = dict(can_id=0x7FF, data=[0xFF] * 24,        ide=False, brs=0, esi=0, stuff_count=0)
+    await bfm.idle(bits=12)
+    await bfm.send_fd(**F)
+    await ClockCycles(dut.CLK, 40 * BIT_TIME)
+    await bfm.send_fd(**P)
+    await bfm.send_fd(**F)
+    await ClockCycles(dut.CLK, 40 * BIT_TIME)
+    assert len(fd21) >= 3, f"expected 3 FDAUX captures (F, P, F); got {[hex(c) for c in fd21]}"
+    assert fd21[0] != fd21[1], (
+        f"positive control: F and P computed the same CRC-21 (0x{fd21[0]:06x}); the "
+        f"engine output is not following the frames")
+    assert fd21[0] == fd21[2], (
+        f"CAN-REQ-25 (CRC-21): frame F computed Crc21Computed 0x{fd21[0]:06x} standalone and "
+        f"0x{fd21[2]:06x} after P: the CRC-21 coverage bled across the frame boundary")
+    frames, cur = [], None
+    for t, p in got:
+        if t == T_EVENT and p == EV_FRAME_BEGIN:
+            cur = [(t, p)]
+        elif cur is not None:
+            cur.append((t, p))
+            if t == T_EVENT and p == EV_FRAME_END:
+                frames.append(cur); cur = None
+    assert len(frames) >= 3, f"expected 3 frame windows, got {len(frames)}"
+    assert frames[0] == frames[2], (
+        "CAN-REQ-25 (CRC-21): frame F decoded differently after P:\n"
+        f"  standalone  : {[(t, hex(p)) for t, p in frames[0]]}\n"
+        f"  back-to-back: {[(t, hex(p)) for t, p in frames[2]]}")
+    dut._log.info(f"PASS fd_b2b_crc21_coverage_invariant — Crc21Computed 0x{fd21[0]:06x} both ways")
+
+
+#: Silicon goldens (test_can_fd_crc_golden.GOLDENS rows 3 and 4): each FD frame's CRC as
+#: read off a real CTU CAN FD bus by the edge datalogger, three ground-truth methods agreeing.
+GOLDEN_FD_CRC = [
+    # (frame, crc_width, wire CRC)
+    (dict(can_id=0x7AB, data=list(range(1, 17)), ide=False, brs=0, esi=0, stuff_count=4), 17, 0x07288),
+    (dict(can_id=0x123, data=list(range(20)), ide=False, brs=0, esi=0, stuff_count=7), 21, 0x0BBD35),
+    # a distinct clean CRC-21 frame: 0x456, 20 x 0xAA, BRS=1, ESI=1. Its dynamic region has no
+    # stuff bit, so its stuff count is 0, and the repository oracle (_fd_crc_oracle over
+    # _fd_crc_region, test_can_fd_crc_golden.py) gives CRC-21 0x171CDA for it. Driven
+    # dual-rate, as test_can_fd_crc_golden drives its BRS=1 rows.
+    (dict(can_id=0x456, data=[0xAA] * 20, ide=False, brs=1, esi=1, stuff_count=0), 21, 0x171CDA),
+]
+
+
+@cocotb.test()
+@requires("CAN-REQ-25")
+async def fd_crc_golden_standalone_and_back_to_back(dut):
+    """CAN-REQ-25 against known-good CRCs. Goldens: F17 (0x7AB, 16 bytes, CRC-17 0x07288)
+    and F21 (0x123, 20 bytes, CRC-21 0x0BBD35) read off a real CTU bus, and F21B (0x456,
+    20 x 0xAA, BRS=1, stuff count 0, CRC-21 0x171CDA, repository oracle). Each group starts
+    from a reset: F21; F17; F21B+F21; F17+F21; F21+F17; F21+F21; PBAD+F17 and PBAD+F21, where PBAD is
+    a 24-byte frame with a wrong CRC-21 whose window must hold a crc_error. Frames in a
+    group follow each other at the minimum interframe space. Every golden window reaches
+    frame_end with its own ID bytes and its golden as the captured CRC bytes, computes
+    exactly its golden and holds no crc_error; the whole stream, final drain included,
+    holds exactly the two crc_errors of the PBAD frames."""
+    await setup(dut)
+    windows, cur, stream = [], None, []
+
+    async def collect():
+        nonlocal cur
+        while True:
+            await RisingEdge(dut.CLK)
+            if int(dut.CAN_MSG_VLD.value) == 1 and int(dut.CAN_MSG_RDY.value) == 1:
+                m = int(dut.CAN_MSG_OUT.value)
+                assert devid(m) == DEV_ID, f"misrouted dev={devid(m)} m={m:#010x}"
+                t, p = mtype(m), payload(m)
+                stream.append((t, p))
+                if t == T_EVENT and p == EV_FRAME_BEGIN:
+                    cur = dict(msgs=[], c17=None, c21=None, ended=False)
+                    windows.append(cur)
+                if cur is not None and not cur["ended"]:
+                    cur["msgs"].append((t, p))
+                    if t == T_FDAUX:
+                        cur["c17"] = int(dut.Crc17Computed.value)
+                        cur["c21"] = int(dut.Crc21Computed.value)
+                    if t == T_EVENT and p == EV_FRAME_END:
+                        cur["ended"] = True
+    cocotb.start_soon(collect())
+    bfm = CanBusBFM(dut.CAN_PINS, dut.CLK, prescaler=PRESCALER)
+
+    async def send(g):
+        frame, width, crc = GOLDEN_FD_CRC[g]
+        if frame["brs"]:
+            await bfm.send_fd_dualrate(data_bit_time=50, iso_brs=True, tx_sample_point=(0.75, 0.75),
+                                       iso_delim=True, can_id=frame["can_id"], data=frame["data"],
+                                       ide=frame["ide"], esi=frame["esi"],
+                                       stuff_count=frame["stuff_count"], force_crc=crc)
+        else:
+            await bfm.send_fd(force_crc=crc, **frame)
+
+    F17, F21, F21B, PBAD = 0, 1, 2, 3
+    # PBAD: a different 24-byte frame carrying the BFM's placeholder CRC-21, so its window
+    # must hold a crc_error; the golden after it at minimum IFS must still be exact and clean.
+    PBAD_FRAME = dict(can_id=0x7FF, data=[0xFF] * 24, ide=False, brs=0, esi=0, stuff_count=0)
+
+    async def rearm():
+        """Reset and re-enable between groups: each group starts from the engines' reset
+        state, so the first frame of a group is a standalone control and only a later
+        frame of the group follows a predecessor at the minimum interframe space."""
+        dut.RST.value = 1
+        await ClockCycles(dut.CLK, 4)
+        dut.RST.value = 0
+        dut.CONFIG.value = 0
+        await ClockCycles(dut.CLK, 2)
+        dut.CONFIG.value = make_config(1, PRESCALER)
+        await ClockCycles(dut.CLK, 4)
+
+    groups = [[F21], [F17], [F21B, F21], [F17, F21], [F21, F17], [F21, F21], [PBAD, F17], [PBAD, F21]]
+    order = []
+    for grp in groups:
+        await rearm()
+        await bfm.idle(bits=12)
+        for g in grp:                                   # back-to-back: no idle in between
+            if g == PBAD:
+                await bfm.send_fd(**PBAD_FRAME)
+            else:
+                await send(g)
+            order.append(g)
+        await ClockCycles(dut.CLK, 40 * BIT_TIME)
+    await ClockCycles(dut.CLK, 20 * BIT_TIME)                         # final drain
+    assert len(windows) == len(order), (
+        f"expected exactly {len(order)} frame windows, got {len(windows)}")
+    for k, (g, win) in enumerate(zip(order, windows)):
+        assert win["ended"], f"window {k}: no frame_end: {win['msgs']}"
+        if g == PBAD:
+            assert (T_EVENT, EV_CRC_ERR) in win["msgs"], (
+                f"window {k}: the bad-CRC predecessor 0x7ff raised no crc_error: {win['msgs']}")
+            continue
+        frame, width, crc = GOLDEN_FD_CRC[g]
+        cid = frame["can_id"]
+        tag = f"window {k}: golden CRC-{width} frame {cid:#x}"
+        ids = [p for t, p in win["msgs"] if t == T_ID]
+        assert ids == [(cid >> 8) & 0x7, cid & 0xFF], f"{tag}: ID bytes {ids}"
+        crc_bytes = [p for t, p in win["msgs"] if t == T_CRC]
+        top = 0x1 if width == 17 else 0x1F
+        assert crc_bytes == [(crc >> 16) & top, (crc >> 8) & 0xFF, crc & 0xFF], (
+            f"{tag}: captured CRC bytes {[hex(b) for b in crc_bytes]}")
+        got = win["c17"] if width == 17 else win["c21"]
+        assert got == crc, (
+            f"CAN-REQ-25: {tag} computed {'None' if got is None else hex(got)}, golden {crc:#x}")
+        assert (T_EVENT, EV_CRC_ERR) not in win["msgs"], f"CAN-REQ-25: {tag} raised crc_error"
+    n_err = stream.count((T_EVENT, EV_CRC_ERR))
+    assert n_err == 2, (
+        f"CAN-REQ-25: {n_err} crc_error event records in the whole stream, final drain included; "
+        f"exactly 2 expected (the two bad-CRC predecessors)")
+    dut._log.info("PASS fd_crc_golden_standalone_and_back_to_back — golden frames alone and at "
+                  "minimum IFS after clean and bad predecessors, each exact; two crc_errors (PBAD)")
+
+
+CLASSIC_321 = dict(can_id=0x321, data=[0x11, 0x22, 0x33])
+CLASSIC_321_CRC15 = 0x1C29      # CRC-15 of the classic frame 0x321, 11 22 33
+
+
+@cocotb.test()
+@requires("CAN-REQ-25")
+async def fd_crc_golden_on_a_continuously_enabled_receiver(dut):
+    """CAN-REQ-25 on one receiver that is never reset after setup. In order, groups
+    separated by idle, frames inside a group at the minimum interframe space:
+    classic C (0x321) then F21; F17 alone; a 200-bit idle then F21 alone (the exact
+    CRC-21 after earlier traffic and a long idle); F21 then F21B (a BRS=1 golden as the
+    minimum-IFS successor); F17 then F21B. Every FD window reaches frame_end with its own
+    ID bytes and its golden as the captured CRC bytes and computes exactly its golden;
+    the classic window carries its own CRC-15; the whole stream, final drain included,
+    holds no crc_error."""
+    await setup(dut)
+    windows, cur, stream = [], None, []
+
+    async def collect():
+        nonlocal cur
+        while True:
+            await RisingEdge(dut.CLK)
+            if int(dut.CAN_MSG_VLD.value) == 1 and int(dut.CAN_MSG_RDY.value) == 1:
+                m = int(dut.CAN_MSG_OUT.value)
+                assert devid(m) == DEV_ID, f"misrouted dev={devid(m)} m={m:#010x}"
+                t, p = mtype(m), payload(m)
+                stream.append((t, p))
+                if t == T_EVENT and p == EV_FRAME_BEGIN:
+                    cur = dict(msgs=[], c17=None, c21=None, ended=False)
+                    windows.append(cur)
+                if cur is not None and not cur["ended"]:
+                    cur["msgs"].append((t, p))
+                    if t == T_FDAUX:
+                        cur["c17"] = int(dut.Crc17Computed.value)
+                        cur["c21"] = int(dut.Crc21Computed.value)
+                    if t == T_EVENT and p == EV_FRAME_END:
+                        cur["ended"] = True
+    cocotb.start_soon(collect())
+    bfm = CanBusBFM(dut.CAN_PINS, dut.CLK, prescaler=PRESCALER)
+
+    async def send(g):
+        if g == "C":
+            meta = await bfm.send(ack=0, **CLASSIC_321)
+            assert meta["crc"] == CLASSIC_321_CRC15, f"BFM classic CRC {meta['crc']:#06x}"
+            return
+        frame, width, crc = GOLDEN_FD_CRC[g]
+        if frame["brs"]:
+            await bfm.send_fd_dualrate(data_bit_time=50, iso_brs=True, tx_sample_point=(0.75, 0.75),
+                                       iso_delim=True, can_id=frame["can_id"], data=frame["data"],
+                                       ide=frame["ide"], esi=frame["esi"],
+                                       stuff_count=frame["stuff_count"], force_crc=crc)
+        else:
+            await bfm.send_fd(force_crc=crc, **frame)
+
+    F17, F21, F21B = 0, 1, 2
+    groups = [(12, ["C", F21]), (12, [F17]), (200, [F21]), (12, [F21, F21B]), (12, [F17, F21B])]
+    order = []
+    for idle_bits, grp in groups:
+        await bfm.idle(bits=idle_bits)
+        for g in grp:                                   # back-to-back: no idle in between
+            await send(g)
+            order.append(g)
+        await ClockCycles(dut.CLK, 40 * BIT_TIME)
+    await ClockCycles(dut.CLK, 20 * BIT_TIME)                         # final drain
+    assert len(windows) == len(order), f"expected exactly {len(order)} frame windows, got {len(windows)}"
+    for k, (g, win) in enumerate(zip(order, windows)):
+        assert win["ended"], f"window {k}: no frame_end: {win['msgs']}"
+        if g == "C":
+            crc_bytes = [p for t, p in win["msgs"] if t == T_CRC]
+            assert crc_bytes == [(CLASSIC_321_CRC15 >> 7) & 0xFF, (CLASSIC_321_CRC15 << 1) & 0xFF], (
+                f"window {k}: classic 0x321 captured CRC bytes {[hex(b) for b in crc_bytes]}")
+            continue
+        frame, width, crc = GOLDEN_FD_CRC[g]
+        cid = frame["can_id"]
+        tag = f"window {k}: golden CRC-{width} frame {cid:#x}"
+        ids = [p for t, p in win["msgs"] if t == T_ID]
+        assert ids == [(cid >> 8) & 0x7, cid & 0xFF], f"{tag}: ID bytes {ids}"
+        crc_bytes = [p for t, p in win["msgs"] if t == T_CRC]
+        top = 0x1 if width == 17 else 0x1F
+        assert crc_bytes == [(crc >> 16) & top, (crc >> 8) & 0xFF, crc & 0xFF], (
+            f"{tag}: captured CRC bytes {[hex(b) for b in crc_bytes]}")
+        got = win["c17"] if width == 17 else win["c21"]
+        assert got == crc, f"CAN-REQ-25: {tag} computed {'None' if got is None else hex(got)}, golden {crc:#x}"
+    n_err = stream.count((T_EVENT, EV_CRC_ERR))
+    assert n_err == 0, f"CAN-REQ-25: {n_err} crc_error event records in the stream of clean frames"
+    dut._log.info("PASS fd_crc_golden_on_a_continuously_enabled_receiver — 8 clean frames, no reset, "
+                  "each golden exact, no crc_error")
 
 def main():
     run_simulation(

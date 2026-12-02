@@ -113,8 +113,26 @@ def _contract_issues(ip_dir: str) -> tuple[int, dict, list[str]]:
     return rc, payload, issues
 
 
+#: DS-P3.418: rr's refusal of coverage-map for want of the 'coverage' entitlement. A release-keyed wheel always
+#: enforces it, so a free-tier token gets exactly this (rc 4, plain text although --json was asked). The tests that
+#: need coverage-map skip on this refusal only, naming the ticket; any other failure still fails them.
+_COVERAGE_REFUSAL = "REFUSED: 'rr sim coverage-map' needs the 'coverage' entitlement for interactive use"
+_COVERAGE_REFUSAL_RC = 4
+
+
+def _entitlement_refusal(rc: int, payload: dict) -> str | None:
+    """The refusal text when ``rr sim coverage-map`` refused for want of the coverage entitlement, else None."""
+    if rc != _COVERAGE_REFUSAL_RC or set(payload) != {"unparsed_stdout", "stderr"}:
+        return None
+    text = " ".join(str(payload["unparsed_stdout"]).split())
+    return text if text.startswith(_COVERAGE_REFUSAL) else None
+
+
 def _coverage_report(ip_dir: str) -> dict:
     rc, payload = _rr_json("coverage-map", ip_dir)
+    refusal = _entitlement_refusal(rc, payload)
+    if refusal:
+        pytest.skip(f"DS-P3.419: needs the RouteRTL 'coverage' entitlement; rr refused: {refusal[:200]}")
     reports = (payload.get("data") or {}).get("ip_reports") or []
     assert len(reports) == 1, (
         f"coverage-map {ip_dir} produced no IP report (rc={rc}); the contract "
@@ -291,3 +309,54 @@ def test_framer_clamps_live_count_in_sim(synced_workspace: str) -> None:
     failure = _run_cocotb(synced_workspace, FRAMER_LIVE,
                           "test_live_count_clamps_to_port_capacity")
     assert failure is None, f"ZSF-REQ-52 framer clamp sim FAILED: {failure}"
+
+
+# ── DS-P3.418: the coverage-entitlement skip fires on that refusal only ─────
+
+#: rr sim coverage-map --json under the routertl 5.8.0 wheel with a free-tier token (DS-P1.134 D5, 2026-12-01), verbatim.
+_REFUSED_STDOUT = (
+    "REFUSED: 'rr sim coverage-map' needs the 'coverage' entitlement for interactive \nuse — your token grants "
+    "interactive use at tier 'free'. It is part of RouteRTL \nPro. This is a paid RouteRTL feature (RouteRTL Core "
+    "License 1.1). Licences and \nthe free trial: https://routertl.dev/pricing\n")
+
+
+def test_the_coverage_entitlement_refusal_is_recognised() -> None:
+    refusal = _entitlement_refusal(4, {"unparsed_stdout": _REFUSED_STDOUT, "stderr": ""})
+    assert refusal and refusal.startswith(_COVERAGE_REFUSAL) and "tier 'free'" in refusal
+
+
+_NEAR_MISSES = [
+    (1, {"unparsed_stdout": _REFUSED_STDOUT, "stderr": ""}),                                    # another exit code
+    (4, {"unparsed_stdout": _REFUSED_STDOUT.replace("'coverage'", "'formal'"), "stderr": ""}),  # another entitlement
+    (4, {"unparsed_stdout": _REFUSED_STDOUT.replace("coverage-map", "contract-check"), "stderr": ""}),
+    (4, {"unparsed_stdout": "Error: no requirements.yml under hw/rtl/stimulus\n", "stderr": ""}),  # a missing input
+    (1, {"ok": False, "data": {"ip_reports": []}}),                                            # a JSON failure
+    (4, {"unparsed_stdout": "", "stderr": _REFUSED_STDOUT}),                                    # refusal text elsewhere
+]
+_NEAR_MISS_IDS = ["other-rc", "other-entitlement", "other-command", "missing-input", "json-failure", "stderr-only"]
+
+
+@pytest.mark.parametrize("rc, payload", _NEAR_MISSES, ids=_NEAR_MISS_IDS)
+def test_any_other_coverage_map_failure_is_not_skipped(rc: int, payload: dict) -> None:
+    assert _entitlement_refusal(rc, payload) is None
+
+
+def test_coverage_report_skips_on_the_refusal_naming_the_ticket(monkeypatch) -> None:
+    """The caller-visible effect: the four tests' helper skips, and the reason names DS-P3.419."""
+    monkeypatch.setitem(globals(), "_rr_json", lambda *args: (4, {"unparsed_stdout": _REFUSED_STDOUT, "stderr": ""}))
+    with pytest.raises(pytest.skip.Exception, match=r"DS-P3\.419: needs the RouteRTL 'coverage' entitlement"):
+        _coverage_report(STIMULUS)
+
+
+@pytest.mark.parametrize("rc, payload", _NEAR_MISSES, ids=_NEAR_MISS_IDS)
+def test_coverage_report_fails_on_any_other_failure(monkeypatch, rc: int, payload: dict) -> None:
+    """Every near miss reaches the unchanged assert, not the skip."""
+    monkeypatch.setitem(globals(), "_rr_json", lambda *args: (rc, payload))
+    try:
+        _coverage_report(STIMULUS)
+    except pytest.skip.Exception as exc:     # a skip here would make this test skip, not fail: fail it explicitly
+        pytest.fail(f"a non-entitlement coverage-map failure was skipped: {exc}")
+    except AssertionError as exc:
+        assert "produced no IP report" in str(exc), exc
+    else:
+        pytest.fail("a failed coverage-map raised nothing")

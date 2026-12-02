@@ -35,6 +35,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DS_ROOT = Path(__file__).resolve().parents[6]   # deepskopion/
@@ -99,6 +100,7 @@ VALIDATED_PATTERNS = {
 
 
 @cocotb.test()
+@requires("CAN-REQ-23")
 async def equiv_random_pulses(dut):
     """B2 ≡ v0.1 under arbitrary-width random RX pulses, every prescaler."""
     cocotb.start_soon(Clock(dut.CLK, 10, units="ns").start())
@@ -120,6 +122,7 @@ async def equiv_random_pulses(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-23")
 async def equiv_validated_frame_patterns(dut):
     """B2 ≡ v0.1 on the raw bit patterns of the silicon-validated frames."""
     cocotb.start_soon(Clock(dut.CLK, 10, units="ns").start())

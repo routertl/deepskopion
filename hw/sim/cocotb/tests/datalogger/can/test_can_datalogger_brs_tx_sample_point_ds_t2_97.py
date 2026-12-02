@@ -40,6 +40,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 NOMINAL_CLK = 400
@@ -99,6 +100,7 @@ async def setup(dut, cfg_words):
 
 
 @cocotb.test()
+@requires("CAN-REQ-15", "CAN-REQ-26")
 async def tx_875_brs_frames_decode_exactly(dut):
     """Transmitter at 87.5 % / 74 % (switch 350, BRS end 363): exact decode, switch
     and ESI sample within +-6 clk of the transmitter's."""
@@ -163,6 +165,7 @@ async def tx_875_brs_frames_decode_exactly(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-26")
 async def sp_write_leaves_data_cyc(dut):
     """data_cyc 100, then both sample-point sub-words: data_cyc stays 100."""
     await setup(dut, [CFG_PRIMARY, CFG_DATA_CYC_100, CFG_NOM_SP_224, CFG_DATA_SP_189])
@@ -171,6 +174,7 @@ async def sp_write_leaves_data_cyc(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-26")
 async def data_cyc_write_leaves_sp(dut):
     """Both sample-point sub-words, then data_cyc 100: both sample points unchanged."""
     await setup(dut, [CFG_PRIMARY, CFG_NOM_SP_224, CFG_DATA_SP_189, CFG_DATA_CYC_100])

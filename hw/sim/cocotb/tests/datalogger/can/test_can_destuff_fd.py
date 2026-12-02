@@ -35,6 +35,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl" / "datalogger" / "can" / "can_destuff.vhd"
@@ -95,6 +96,7 @@ def _collector(dut, out, errs):
 
 
 @cocotb.test()
+@requires("CAN-REQ-17")
 async def fixed_only_recovers_real(dut):
     """Pure fixed region (no dynamic prefix): stuffs removed, 7-run passes (corner 2)."""
     await setup(dut)
@@ -119,6 +121,7 @@ async def fixed_only_recovers_real(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-17")
 async def dynamic_to_fixed_adjacency(dut):
     """Corner 1: the dynamic data ends on five identical bits, then the fixed region.
 

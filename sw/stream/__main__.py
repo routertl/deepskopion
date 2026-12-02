@@ -23,6 +23,7 @@ import logging
 import sys
 from pathlib import Path
 
+from .durable_log import LOG_FORMAT, DurableLogHandler, install_excepthooks
 from .data_source import (
     DdrRingDataSource, EyeSweepDataSource, RegbankDataSource, StubDataSource,
 )
@@ -30,6 +31,19 @@ from .ddr_mmap import RealDdrMmap
 from .regbank import MmioRegbank, Regs
 from .protocol import EVENTS_DEFAULT_PORT
 from .server import serve_fanout, serve_one, serve_one_events
+
+
+_SOURCES = ("stub", "regbank", "ddr", "eye")
+
+
+def _parse_source(spec: str) -> str:
+    """--source: one of the live sources, or replay:<path to a DDR ring dump>."""
+    if spec in _SOURCES:
+        return spec
+    if spec.startswith("replay:") and len(spec) > len("replay:"):
+        return spec
+    raise argparse.ArgumentTypeError(
+        f"invalid source {spec!r}: choose from {', '.join(_SOURCES)} or replay:DUMP")
 
 
 def _parse_listen(spec: str) -> tuple[str, int]:
@@ -98,13 +112,19 @@ def _build_parser() -> argparse.ArgumentParser:
                         "port. With --serve-once, naming this serves the one "
                         "consumer here instead of on wave_stream_v1: the ring "
                         "has a single owner.")
-    p.add_argument("--source", choices=["stub", "regbank", "ddr", "eye"], default="stub",
+    p.add_argument("--source", type=_parse_source, default="stub",
+                   metavar="{stub,regbank,ddr,eye,replay:DUMP}",
                    help="Data source. 'stub' = synthetic (DS-P2.30); "
                         "'regbank' = live regbank telemetry drain "
                         "(DS-P2.31 Phase A, needs /dev/mem); "
                         "'ddr' = live PS-DDR ring drain of zs_msg frames "
                         "(DS-P3.27 Phase B, needs /dev/mem + a populated "
-                        "ring buffer).")
+                        "ring buffer); 'replay:DUMP' = serve a recorded DDR ring "
+                        "dump ONCE through the ddr walk, paced over --replay-seconds "
+                        "(DS-P2.451, needs --serve-once).")
+    p.add_argument("--replay-seconds", type=float, default=50.0,
+                   help="replay source: spread the one pass over this many seconds "
+                        "(default 50). Edge times come from the dump, not the clock.")
     p.add_argument("--connect-timeout", type=float, default=60.0,
                    help="Seconds to wait for a consumer to attach. In the "
                         "default serve-forever mode this only bounds each "
@@ -158,6 +178,11 @@ def _build_parser() -> argparse.ArgumentParser:
                         "a later entry may consume nmea0183@uart_byte.")
     p.add_argument("-v", "--verbose", action="store_true",
                    help="Enable INFO-level logging to stderr.")
+    p.add_argument("--log-file", type=Path, default=None, metavar="PATH",
+                   help="DS-P2.445: write the log to PATH instead of stderr, each line "
+                        "fsynced before the daemon goes on (a power cut keeps every "
+                        "line already logged). Uncaught exceptions, in any thread, "
+                        "are logged there with their traceback too.")
 
     g_stub = p.add_argument_group("stub source")
     g_stub.add_argument("--rate", type=int, default=100_000,
@@ -273,12 +298,45 @@ class _CapturingSource:
         return getattr(self._inner, name)
 
 
+def _configure_logging(args):
+    """Set up logging and return the function that writes the daemon's own
+    stderr messages.
+
+    Without --log-file: logging.basicConfig to stderr and print to stderr,
+    exactly as before. With --log-file (DS-P2.445): the root logger gets a
+    DurableLogHandler (same format, same level rule) and no stderr handler,
+    the stderr messages go to the same file as unformatted lines, and
+    uncaught exceptions in any thread are logged there with their traceback.
+    If the file cannot be opened, the daemon says so on stderr and keeps
+    logging to stderr rather than not starting."""
+    level = logging.INFO if args.verbose else logging.WARNING
+    if args.log_file is not None:
+        try:
+            durable = DurableLogHandler(args.log_file)
+        except OSError as exc:
+            print(f"[ds-stream] --log-file {args.log_file}: cannot open ({exc}); "
+                  "logging to stderr", file=sys.stderr)
+        else:
+            durable.setFormatter(logging.Formatter(LOG_FORMAT))
+            root = logging.getLogger()
+            root.setLevel(level)
+            root.addHandler(durable)
+            install_excepthooks(durable)
+            return durable.write_line
+    logging.basicConfig(level=level, format=LOG_FORMAT)
+
+    def say(msg: str) -> None:
+        print(msg, file=sys.stderr)
+    return say
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    logging.basicConfig(
-        level=logging.INFO if args.verbose else logging.WARNING,
-        format="[ds-stream] %(message)s",
-    )
+    args.replay_dump = None
+    if args.source.startswith("replay:"):
+        args.replay_dump = Path(args.source[len("replay:"):])
+        args.source = "replay"
+    say = _configure_logging(args)
 
     regbank = None  # set by the regbank/ddr branches; used for the boot banner
     if args.source == "stub":
@@ -292,9 +350,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             regbank = MmioRegbank(base_addr=args.mmio_base, size=args.mmio_size)
         except OSError as exc:
-            print(f"regbank source: could not open /dev/mem: {exc}", file=sys.stderr)
-            print("  (root or CAP_SYS_RAWIO is required on PetaLinux)",
-                  file=sys.stderr)
+            say(f"regbank source: could not open /dev/mem: {exc}")
+            say("  (root or CAP_SYS_RAWIO is required on PetaLinux)")
             return 1
         source = RegbankDataSource(
             regbank=regbank,
@@ -307,8 +364,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             regbank = MmioRegbank(base_addr=args.mmio_base, size=args.mmio_size)
         except OSError as exc:
-            print(f"ddr source: could not open regbank via /dev/mem: {exc}",
-                  file=sys.stderr)
+            say(f"ddr source: could not open regbank via /dev/mem: {exc}")
             return 1
         # Discover ring locator unless overridden on the CLI.
         ring_base_lo = (args.ddr_base & 0xFFFFFFFF) if args.ddr_base is not None \
@@ -319,15 +375,15 @@ def main(argv: list[str] | None = None) -> int:
         ring_bytes = args.ddr_bytes if args.ddr_bytes is not None \
                      else regbank.read_u32(Regs.RING_BYTES)
         if ring_base == 0 and ring_bytes == 0:
-            print("ddr source: RING_BASE_LOW/HIGH + RING_BYTES are all zero — "
-                  "is the bitstream loaded? Pass --ddr-base/--ddr-bytes to "
-                  "override.", file=sys.stderr)
+            say("ddr source: RING_BASE_LOW/HIGH + RING_BYTES are all zero — "
+                "is the bitstream loaded? Pass --ddr-base/--ddr-bytes to "
+                "override.")
             return 1
         try:
             ddr = RealDdrMmap(base_addr=ring_base, size=ring_bytes)
         except OSError as exc:
-            print(f"ddr source: could not mmap PS DDR at {ring_base:#x}+{ring_bytes:#x}: "
-                  f"{exc}", file=sys.stderr)
+            say(f"ddr source: could not mmap PS DDR at {ring_base:#x}+{ring_bytes:#x}: "
+                f"{exc}")
             return 1
         # DS-P3.60: optionally drive the drain from the ring-watermark IRQ.
         drain_irq = None
@@ -335,27 +391,25 @@ def main(argv: list[str] | None = None) -> int:
             from .ring_irq import RingIrq
             try:
                 drain_irq = RingIrq()
-                print(f"ddr source: watermark-IRQ drain via {drain_irq.path}",
-                      file=sys.stderr)
+                say(f"ddr source: watermark-IRQ drain via {drain_irq.path}")
             except FileNotFoundError as exc:
                 if args.drain_mode == "irq":
-                    print(f"ddr source: --drain-mode irq but no watermark UIO "
-                          f"device: {exc}", file=sys.stderr)
+                    say(f"ddr source: --drain-mode irq but no watermark UIO "
+                        f"device: {exc}")
                     return 1
-                print(f"ddr source: no watermark UIO device ({exc}); "
-                      "falling back to poll-period drain", file=sys.stderr)
+                say(f"ddr source: no watermark UIO device ({exc}); "
+                    "falling back to poll-period drain")
         native_edge_drain = None
         if args.native_edge_drain != "off":
             from .native import edge_frames
             try:
                 native_edge_drain = edge_frames.load(required=args.native_edge_drain == "on")
             except OSError as exc:
-                print(f"ddr source: --native-edge-drain {args.native_edge_drain}: {exc}",
-                      file=sys.stderr)
+                say(f"ddr source: --native-edge-drain {args.native_edge_drain}: {exc}")
                 return 1
-        print("ddr source: edge frames walked and packed "
-              + (f"in C ({native_edge_drain.path})" if native_edge_drain is not None
-                 else "in Python"), file=sys.stderr)
+        say("ddr source: edge frames walked and packed "
+            + (f"in C ({native_edge_drain.path})" if native_edge_drain is not None
+               else "in Python"))
         source = DdrRingDataSource(
             regbank=regbank,
             ddr=ddr,
@@ -367,15 +421,44 @@ def main(argv: list[str] | None = None) -> int:
             native_edge_drain=native_edge_drain,
             ring_word_bytes=args.ring_word_bytes,
         )
+    elif args.source == "replay":
+        if not args.serve_once:
+            print("replay source: needs --serve-once (the pass starts when the one "
+                  "consumer attaches and is served once)", file=sys.stderr)
+            return 2
+        try:
+            dump = args.replay_dump.read_bytes()
+        except OSError as exc:
+            print(f"replay source: cannot read {args.replay_dump}: {exc}", file=sys.stderr)
+            return 1
+        native_edge_drain = None
+        if args.native_edge_drain != "off":
+            from .native import edge_frames
+            try:
+                native_edge_drain = edge_frames.load(required=args.native_edge_drain == "on")
+            except OSError as exc:
+                print(f"replay source: --native-edge-drain {args.native_edge_drain}: {exc}",
+                      file=sys.stderr)
+                return 1
+        from .replay_source import ReplayDataSource
+        try:
+            source = ReplayDataSource(dump, sample_clk_hz=args.regbank_clk_hz,
+                                      seconds=args.replay_seconds,
+                                      native_edge_drain=native_edge_drain)
+        except ValueError as exc:
+            print(f"replay source: {exc}", file=sys.stderr)
+            return 2
+        print(f"replay source: {args.replay_dump} ({len(dump)} B) once over "
+              f"{args.replay_seconds:g} s in {len(source.schedule)} steps; edge frames "
+              + (f"in C ({native_edge_drain.path})" if native_edge_drain is not None
+                 else "in Python"), file=sys.stderr)
     elif args.source == "eye":
         from .eye_sweep import FreqProfile
         try:
             regbank = MmioRegbank(base_addr=args.mmio_base, size=args.mmio_size)
         except OSError as exc:
-            print(f"eye source: could not open regbank via /dev/mem: {exc}",
-                  file=sys.stderr)
-            print("  (root or CAP_SYS_RAWIO is required on PetaLinux)",
-                  file=sys.stderr)
+            say(f"eye source: could not open regbank via /dev/mem: {exc}")
+            say("  (root or CAP_SYS_RAWIO is required on PetaLinux)")
             return 1
         source = EyeSweepDataSource(
             regbank=regbank,
@@ -411,13 +494,13 @@ def main(argv: list[str] | None = None) -> int:
             eye_margin_ui=args.eye_margin_ui,
         )
     else:  # argparse choices guard makes this unreachable
-        print(f"unknown source: {args.source}", file=sys.stderr)
+        say(f"unknown source: {args.source}")
         return 2
 
     # DS-P3.85: boot-time SW + bitstream identity banner (stale-deploy guard).
     from .protocol import daemon_version
     from .boot_banner import log_boot_banner
-    log_boot_banner(lambda m: print(m, file=sys.stderr), daemon_version(), regbank=regbank)
+    log_boot_banner(say, daemon_version(), regbank=regbank)
 
     if args.stack:
         from . import channels
@@ -425,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             source = StackedDataSource(source, build_chain(args.stack, channels.CHANNELS))
         except ValueError as exc:
-            print(f"[ds-stream] {exc}", file=sys.stderr)
+            say(f"[ds-stream] {exc}")
             return 2
 
     capture_writer = None
@@ -436,8 +519,8 @@ def main(argv: list[str] | None = None) -> int:
             str(args.capture_edges), clk_mhz=clk_mhz,
             meta={"source": args.source, "sample_clk_hz": source.sample_clk_hz()})
         source = _CapturingSource(source, capture_writer)
-        print(f"[ds-stream] capturing EDGE_EVENT words → {args.capture_edges} "
-              f"(clk={clk_mhz} MHz)", file=sys.stderr)
+        say(f"[ds-stream] capturing EDGE_EVENT words → {args.capture_edges} "
+            f"(clk={clk_mhz} MHz)")
 
     endpoint = args.listen if args.listen is not None else args.socket
     try:
@@ -457,8 +540,8 @@ def main(argv: list[str] | None = None) -> int:
                         events_endpoint=events_endpoint)
     finally:
         if capture_writer is not None:
-            print(f"[ds-stream] capture closed: {capture_writer.total_words} "
-                  f"edge words → {args.capture_edges}", file=sys.stderr)
+            say(f"[ds-stream] capture closed: {capture_writer.total_words} "
+                f"edge words → {args.capture_edges}")
             capture_writer.close()
 
 

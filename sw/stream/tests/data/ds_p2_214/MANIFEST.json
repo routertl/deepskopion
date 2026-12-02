@@ -1,0 +1,63 @@
+{
+ "about": "DS-P2.214: RouteWave's decode of DeepSkopion daemon wire bytes, pinned. Each *.routewave.json is the unedited output of `routewave_cli stream-summary <case>.wire --json --out <case>.routewave.json`. The wire is ring_dump.daemon_wire(<generator>(*args), clk_hz); the .rec is ring_dump.oracle_records(<generator>(*args), clk_hz). The binary printed routewave_commit 'unknown' because it was built from a `git archive` of the commit named here, which carries no .git directory.",
+ "routewave": {
+  "version": "2.7.0",
+  "logic_trace_commit": "895e4cbab647",
+  "built": "2026-11-25, cmake --build --target routewave_cli, Release, Linux x86-64"
+ },
+ "zybo_leg1": {
+  "about": "Zybo-Z7-20 leg 1, 2026-11-05: live.json.gz is gzip -9 -n of live_capture_client --out (sha256 of live.json 488e6907e99b33ab7bba2e3cd352a158639c5cce3ac9c536904a48fe83a40611); zybo.summary.json is RouteWave's stream summary --json of the same daemon session, written on DanielPC (sha256 7ff59439f7e0102d2941e65b2eb5b3ae24c35027664fda7642e56c8b6bba8cee, equal to its replay). Image: uImage 178119e0, BOOT.bin 6ebc1e1b, system.dtb f86779ab (deepskopion 884726c7)."
+ },
+ "cases": {
+  "edge_4096.100mhz": {
+   "generator": "edge_dump",
+   "args": [
+    4096
+   ],
+   "clk_hz": 100000000,
+   "dump_sha256": "aae8a9176b752cd43fdc768a947d8ea8c0aa1a397a2dea58207c365749f1f2bd",
+   "wire_sha256": "c4fe6ffece7f1071d4db7f1e05e35d034d8774a7148b158ce45fc1879a06e09a",
+   "rec_sha256": "abf0c81f0b08e009cef57b7af3ce5894315bc63a92f2fafec8f7dc7f46beeb5e",
+   "note": "edge.bin, edge.100mhz.wire and edge.100mhz.rec of the Zybo (DS-P2.211) and PolarFire (DS-P2.212) sessions: same sha256s"
+  },
+  "rtl_edge_3000.80mhz": {
+   "generator": "rtl_edge_dump",
+   "args": [
+    3000
+   ],
+   "clk_hz": 80000000,
+   "wire_sha256": "363aec2c3f4d13570705b79a6c8353d243677072e82e38a205f2f7300186c093",
+   "rec_sha256": "28e4e9b82d82ecb5adcbdcc409dbe9978f177d29d3906614d57c7b9f8bd090d1"
+  },
+  "rtl_edge_3000.33mhz": {
+   "generator": "rtl_edge_dump",
+   "args": [
+    3000
+   ],
+   "clk_hz": 33000000,
+   "wire_sha256": "f8a555c8a19c4a82eada907cf73dc5b45666c24e2299302e88f6ec7db6125968",
+   "rec_sha256": "4246dcf96b997f463223a32f0b2ad53057cc739a275a68ea23160d6ff651dcb4"
+  },
+  "mixed.100mhz": {
+   "generator": "mixed_dump",
+   "args": [],
+   "clk_hz": 100000000,
+   "wire_sha256": "210ba0ea38af21e54a2df2d5c09017b4e35af44c774ec17a40651f3a598490c7",
+   "rec_sha256": "c13d2d5120c896ca181ec6ad4df0927d00c30880a4e72a3fb7ca28c91ebae857",
+   "note": "RouteWave 2.7.0 places 700 words one 65.536 ms window off on this stream (words_beyond_anchor_reach 700): finding 1 of the DS-P2.214 evidence README"
+  }
+ },
+ "derived": {
+  "about": "Wires built from a pinned case's wire by re-framing it (sw/stream/tests/test_routewave_crosscheck_ds_p2_214.py _derived_wire), decoded by routewave_cli 2.7.0 built from logic-trace 895e4cbab647 in a git checkout (it prints routewave_commit 895e4cbab647; binary sha256 faca9e1b4d990977d53793bc77782067a8ce941a6f0b6f5133732556c8ae53a8), 2026-11-26.",
+  "sync_split.80mhz": {
+   "from": "rtl_edge_3000.80mhz",
+   "edit": "its one EDGE_EVENTS frame cut after word 1500 into two frames with the same seq, clk_mhz and anchor_ns, with a SYNC {live: true} between them",
+   "wire_sha256": "320334d6565feb16cc53d663d21aa97678745c749100809ef115dd2732c64cac"
+  },
+  "routed.80mhz": {
+   "from": "rtl_edge_3000.80mhz",
+   "edit": "a CONTROL_ACK edge_route i2c frame after the HELO, edge_channels naming lane 1 i2c_scl and lane 2 i2c_sda (the leg-1 ack's ids and names)",
+   "wire_sha256": "ca86ae14a001920c98eeb01f9f90ebcecdab3ddec28e7d31309e028b817656c3"
+  }
+ }
+}

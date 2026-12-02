@@ -6,11 +6,16 @@ Deepskopion is a protocol datalogger that runs on an FPGA SoC development board.
 
 ## Supported Boards
 
-| Board | Target | Device | Toolchain |
-|---|---|---|---|
-| Digilent Zybo Z7-20 | [`zybo_datalogger`](targets/zybo_datalogger.yml) | AMD Zynq-7000 `xc7z020clg400-1` | Vivado |
-| Terasic DE25 | [`de25_datalogger`](targets/de25_datalogger.yml) | Altera Agilex 5 `A5ED013BB32AE4SCS` | Quartus Prime Pro |
-| Microchip PolarFire SoC Discovery Kit | [`pfsoc_datalogger`](targets/pfsoc_datalogger.yml) | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC |
+| Board | Target | Device | Toolchain | Status | Clean-clone build | Boot | Decoded capture |
+|---|---|---|---|---|---|---|---|
+| Digilent Zybo Z7-20 | [`zybo_datalogger`](targets/zybo_datalogger.yml) | AMD Zynq-7000 `xc7z020clg400-1` | Vivado | Supported | yes, 2026-11-28, rr not recorded | yes, 2026-11-24, rr not recorded | yes, 2026-11-24, rr not recorded |
+| Terasic DE25 | [`de25_datalogger`](targets/de25_datalogger.yml) | Altera Agilex 5 `A5ED013BB32AE4SCS` | Quartus Prime Pro | Preview | no, 2026-11-23, rr 5.7.0 | yes, 2026-11-28, rr main 0afa1869e | no, 2026-11-28, rr main 0afa1869e |
+| Microchip PolarFire SoC Discovery Kit | [`pfsoc_datalogger`](targets/pfsoc_datalogger.yml) | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC | Preview | not measured | yes, 2026-11-19, rr not recorded | yes, 2026-11-19, rr not recorded |
+
+Each result is a measured run on the date shown, with the RouteRTL version that ran it ("main" and a commit for a
+development checkout). "rr not recorded" marks a run from before the version was kept with each result.
+A preview target does not yet build from a clean clone on the RouteRTL release this repository requires. The
+evidence for each cell is in [`tools/preflight/supported_environment.yml`](tools/preflight/supported_environment.yml).
 
 Each board has a build guide in [`docs/getting_started/`](docs/getting_started/README.md): select the board, build the FPGA design, build the Linux image and write it to a card, program the FPGA where the board needs it, then boot and attach RouteWave. [`docs/SUPPORTED_ENVIRONMENT.md`](docs/SUPPORTED_ENVIRONMENT.md) declares the supported host, tools and board, and `tools/preflight/ds_preflight.py` checks them.
 
@@ -37,14 +42,17 @@ data loggers with the board alone ([Self-test](docs/getting_started/self_test.md
 
 ## Live capture
 
-![RouteWave 2.7.0 attached live to a Zybo Z7-20 while the self-test runs UART, SPI, I2C and edge traffic and two CAN FD controllers on the board exchange frames: the Datalogger list fills as packets arrive, and the resync rows the stream reports at protocol switches are shown](docs/images/live_capture.gif)
+![RouteWave 2.7.0 attached live to a Zybo Z7-20 running a bench image with two added CAN FD controllers while the self-test runs UART, SPI, I2C and edge traffic and those controllers exchange frames: the Datalogger list fills as packets arrive](docs/images/live_capture.gif)
 
-RouteWave 2.7.0 attached live to a Zybo Z7-20 while the self-test sends UART, SPI, I2C and edge traffic, then the
-board's two CAN FD controllers exchange frames on its CAN bus. UART, SPI, I2C and CAN FD are decoded live; the resync
-rows the stream reports when the traffic switches are shown as they arrive.
+RouteWave 2.7.0 attached live to a Zybo Z7-20 running a bench image that adds two CAN FD controllers, while the
+self-test sends UART, SPI, I2C and edge traffic, then the two controllers exchange frames on the board's CAN bus.
+UART, SPI, I2C and CAN FD are decoded live.
+
+The default `zybo_datalogger` image has no CAN FD controllers: its CAN data logger records traffic from an external
+CAN bus.
 
 Recorded 2026-11-26 with RouteWave 2.7.0 installed by RouteRTL 5.7.0, on the board image built from
-commit `2b50f7ef`.
+commit `2b50f7ef`. That image is the bench image with the two CAN FD controllers described above.
 
 The same view, stopped on one exchange: each byte is decoded in the fabric and stamped from the board's counter, and
 the rows interleave in time order.
@@ -74,7 +82,7 @@ decoded CAN FD frame.
 
 ## In-System Self-Test
 
-On all three boards, the default targets generate bus traffic for six of the nine data loggers of the default mix, so those loggers capture with the board alone; the other three need external traffic on their header pins. Which logger gets which source: [Self-test](docs/getting_started/self_test.md).
+On all three boards, the default targets generate bus traffic for six of the nine data loggers of the default configuration, so those loggers capture with the board alone; the other three need external traffic on their header pins. Which logger gets which source: [Self-test](docs/getting_started/self_test.md).
 
 ![Self-test data flow on the Zybo Z7-20, the DE25 and the PolarFire SoC Discovery Kit: a traffic source, the source select, the dataloggers, then the gather, DDR ring and daemon](docs/images/self_test.svg)
 
@@ -93,16 +101,35 @@ builds the FPGA design and the Linux image, and programs the board.
 
 | Item | Version |
 |---|---|
-| RouteRTL | `routertl >= 5.7.0` |
+| RouteRTL | `routertl >= 5.8.0` |
 | Python | `>= 3.11, < 3.15` |
 | RouteWave | `>= 2.4.0`, installed through RouteRTL (see below) |
 | Vivado (Zybo Z7-20) | `2024.1`, ML Standard or ML Enterprise |
 | Quartus Prime Pro (DE25) | `25.3.1` with patch 1.02, and a licence that covers Agilex 5 E-Series: Quartus offers a no-cost one ([details](docs/SUPPORTED_ENVIRONMENT.md#toolchain)) |
-| Libero SoC (PolarFire SoC Discovery Kit) | `2025.2` |
+| Libero SoC (PolarFire SoC Discovery Kit) | `2025.2`, and a FlexLM licence that covers the MPFS095T, named by `LM_LICENSE_FILE` (see below) |
 | NVC (simulation only) | `>= 1.19.3` |
 | Host | x86_64 Linux, 24 GB RAM as the OS sees it (under WSL2: the `.wslconfig` limit), 60 GB free disk |
 
 Host packages, and fixes for known host problems: [Host setup](docs/getting_started/host_setup.md).
+
+RouteRTL finds each vendor tool on `PATH` or in its default install location under `/opt`, `/tools` or `$HOME` (the
+value of `$HOME` when `rr` runs): `Xilinx/Vivado/<release>`, `altera_pro/<release>/quartus`,
+`microchip/<name>/Libero_SoC`, for example `/opt/microchip/libero_soc/Libero_SoC` or
+`$HOME/microchip/libero_soc/Libero_SoC`. An install elsewhere is named by the vendor's environment variable, exported
+before the build, or by its binary directory on `PATH` (Libero SoC: `<install>/Libero_SoC/Designer/bin64`); the paths
+below are examples:
+
+```bash
+export XILINX_VIVADO=/srv/eda/Xilinx/Vivado/2024.1                 # Vivado
+export QUARTUS_ROOTDIR=/srv/eda/altera_pro/25.3/quartus            # Quartus Prime Pro
+export LIBERO_DIR=/srv/eda/microchip/libero_soc/Libero_SoC         # Libero SoC
+rr eda discover                                                    # lists every install RouteRTL finds
+```
+
+The Libero SoC licence is read from `LM_LICENSE_FILE`: a FlexLM licence file or a licence server (`port@host`) that
+covers the MPFS095T, exported in the same shell as `rr` before the build. A fresh `$HOME` holds no licence pointer of
+its own. One floating seat serves one Libero SoC run at a time; while the seat is in use, Libero SoC reports
+"Cannot locate license file".
 
 ### RouteWave
 
@@ -151,10 +178,10 @@ The serial console, the network address and SSH at the first boot: [First boot](
 
 ---
 
-## Data Logger Combination
+## Data Logger Configuration
 
-Deepskopion builds the combination of data loggers the user selects. The configurator
-([`tools/datalogger-builder/configurator.py`](tools/datalogger-builder/README.md)) writes the combination to a YAML file
+Deepskopion builds the configuration of data loggers the user selects. The configurator
+([`tools/datalogger-builder/configurator.py`](tools/datalogger-builder/README.md)) writes the configuration to a YAML file
 and checks it against the board: its free header pins, and at most 31 data loggers in one design. For example, two
 UART, two I2C, one SPI and four edge data loggers on the Zybo Z7-20:
 
@@ -163,7 +190,7 @@ python3 tools/datalogger-builder/configurator.py --board zybo-z7-20 \
     --uart 2 --i2c 2 --spi 1 --edge 4 -o tools/datalogger-builder/config/my_mix.yml
 ```
 
-Building a target from it, and the combinations that ship: [Data logger combination](docs/getting_started/datalogger_mix.md).
+Building a target from it, and the configurations that ship: [Data logger configuration](docs/getting_started/datalogger_mix.md).
 
 ---
 
@@ -195,7 +222,7 @@ RouteWave is one client of the versioned `wave_stream_v1` contract. Any program 
 ## Documentation Index
 
 ### Getting Started
-* [Getting started](docs/getting_started/README.md): Host setup, the three board guides, first boot, self-test, data logger combination and a stream client.
+* [Getting started](docs/getting_started/README.md): Host setup, the three board guides, first boot, self-test, data logger configuration and a stream client.
 
 ### System Architecture
 * [System Overview](docs/SYSTEM_OVERVIEW.md): Architecture, data plane flow and DDR buffer model.
@@ -204,7 +231,7 @@ RouteWave is one client of the versioned `wave_stream_v1` contract. Any program 
 * [Deployment Contract](docs/DEPLOYMENT_CONTRACT.md): How software reaches a board.
 * [Supported Environment](docs/SUPPORTED_ENVIRONMENT.md): Host OS, tools and memory requirements.
 * [Redistribution](docs/REDISTRIBUTION.md): Third-party and vendor-generated files.
-* [Release Notes](docs/RELEASE_NOTES.md): Targets, default mix, requirements and known limitations of each release.
+* [Release Notes](docs/RELEASE_NOTES.md): Targets, default configuration, requirements and known limitations of each release.
 
 ### Datalogger Specifications
 * [Protocol Dataloggers Overview](hw/rtl/datalogger/README.md): Subsystem status and directory map.

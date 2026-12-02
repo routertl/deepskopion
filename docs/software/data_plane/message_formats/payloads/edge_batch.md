@@ -6,8 +6,8 @@ v1 zs_msg header defined in
 
 This payload exists because edge events are the **worst case** for the
 20-byte zs_msg header overhead. A pure edge detector emits one frame
-per signal transition — 8 bytes of information (timestamp, channel,
-direction) wrapped in a 20-byte header gives ~83% framing overhead.
+per signal transition: one 4-byte payload word behind a 20-byte header, a 24-byte frame of which 20 bytes
+(83 %) are framing.
 At burst rates (>100 K edges/s) this saturates DDR bandwidth and the
 host drain on framing bytes alone.
 
@@ -37,7 +37,7 @@ no protocol-version bump.
 
 `N` is determined at flush time by the framer (see §4). The PoC bound
 is `1 ≤ N ≤ 32`; nothing in the wire format constrains N other than
-`payload_len` fitting in 16 bits (max 16384 events per frame).
+`payload_len` fitting in 16 bits (at most 16383 events, 65532 bytes, per frame).
 
 ## 2. `edge_event_t` Layout
 
@@ -69,9 +69,10 @@ EDGE_EVENT_STRUCT = struct.Struct("<HBB")  # 4 bytes
 
 ### 3.1 Batch anchor timestamp
 
-The header's 64-bit `timestamp` field anchors the batch. It is captured
-by the framer at the moment the **first** event of a batch arrives at
-the FSM, in `clk_sys` ticks (10 ns at 100 MHz). Subsequent events in
+The header's 64-bit `timestamp` field anchors the batch, in `clk_sys` ticks (10 ns at 100 MHz). The edge batcher
+latches it from the first event of the batch. For an edge event (S=0) that is the edge's own detection time: the
+edge-batch aggregator rebuilds the 64-bit value from the record's 24-bit `TIMESTAMP` field and the upper bits of
+the running counter. For a readback (S=1) it is the time the record reached the aggregator. Subsequent events in
 the same batch carry only the cycle-count delta from this anchor.
 
 Global correlation across batches is preserved because the anchor is a

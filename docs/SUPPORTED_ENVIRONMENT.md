@@ -35,7 +35,7 @@ true.
 | RAM | ≥ 24 GB as the OS sees it (WSL2: the `.wslconfig` limit) | fail |
 | Free disk | ≥ 60 GB on the checkout's filesystem | fail |
 | Python | ≥ 3.11, < 3.15; 3.10 is deprecated (still builds) | fail; warn for 3.10 |
-| RouteRTL | ≥ 5.7.0 (`pip install routertl`) | fail |
+| RouteRTL | ≥ 5.8.0 (`pip install routertl`) | fail |
 | Vivado | 2024.1 — ML Standard (free) or ML Enterprise | fail |
 | Board | Digilent Zybo Z7-20, part `xc7z020clg400-1`, platform `zybo-z7-20` | fail |
 | Network | Ethernet; `dhcp-or-user-static`, with no address in the image | fail |
@@ -78,7 +78,7 @@ checkpoints, bitstream, Linux artifacts); it does **not** include Vivado's own
 
 ### Toolchain
 
-**Python 3.11 to 3.14, RouteRTL ≥ 5.7.0, Vivado 2024.1.**
+**Python 3.11 to 3.14, RouteRTL ≥ 5.8.0, Vivado 2024.1.**
 
 Vivado is pinned because the build is pinned: `build_options.tool_version` in
 the target names the same release, and a different one re-times and re-fits the
@@ -230,7 +230,7 @@ no `build` block is refused by name.
 | Target | Board | Vendor tool | Status | Measured on silicon (2026-11-16, pre-registered gate) |
 |---|---|---|---|---|
 | `zybo_datalogger` | Digilent Zybo Z7-20 | Vivado 2024.1 | supported | booted from SD; `REGBANK_NUM_WORDS` = 7436, build identity `0x43B88FAA` |
-| `de25_datalogger` | Terasic DE25 | Quartus Prime Pro 25.3.1 with patch 1.02 | supported | `REGBANK_NUM_WORDS` = 7436, identity by the regbank stamp |
+| `de25_datalogger` | Terasic DE25 | Quartus Prime Pro 25.3.1 with patch 1.02 | preview | `REGBANK_NUM_WORDS` = 7436, identity by the regbank stamp |
 | `pfsoc_datalogger` | Microchip PolarFire SoC Discovery Kit | Libero SoC 2025.2 | preview | `REGBANK_NUM_WORDS` = 7436 on 2 cold boots, build identity `0x43B88FAA`; the self-test capture is not yet verified on silicon |
 
 ## What is NOT supported
@@ -290,7 +290,7 @@ Nothing that identifies a particular machine belongs in the target. The split:
 | Board addresses | DHCP or owner-supplied boot/network state | per-deployment topology |
 | TFTP root, leases, power switches | local `runtimes/hw.local.yml` | host services, not product config |
 | Build queue opt-in | `RR_QUEUE_BUILDS=1` in the environment | a queue with no dispatcher looks exactly like a hung build |
-| Board part, datalogger mix, boot chain | **the target** | this is the product, and the one file you edit |
+| Board part, datalogger configuration, boot chain | **the target** | this is the product, and the one file you edit |
 
 This mirrors RouteRTL's own boundary: the board registry carries only portable
 facts, and bench topology lives in the per-deployment descriptor. Preflight enforces the deepskopion end of it — a cable serial, fixed IPv4 or concrete

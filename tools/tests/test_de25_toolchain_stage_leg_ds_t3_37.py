@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 import yaml
+from export_inputs import require  # noqa: E402  (DS-P1.136: names the dropped input in the public export)
 
 ROOT = Path(__file__).resolve().parents[2]
 LEG = ROOT / "tools/ci/de25_toolchain_stage_leg.py"
@@ -178,6 +179,7 @@ def _run_lines(job: dict) -> list[list[str]]:
 def test_forge_ci_names_a_leg_that_runs_the_suite_through_the_leg_script():
     """The bench Forgejo runs the leg as its own named job on main pushes,
     and the public workflow carries the same steps (DS-P2.209 parity)."""
+    require(FORGE.relative_to(ROOT).as_posix())
     forge, public = _leg_job(FORGE), _leg_job(PUBLIC)
     forge_runs = _run_lines(forge) if forge else []
     public_runs = _run_lines(public) if public else []

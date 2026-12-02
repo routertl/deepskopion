@@ -35,7 +35,6 @@ hardware:
   platform: de25-standard
   platform_strict: true
   tool: quartus_pro
-  tool_path: /opt/altera_pro/25.3
   tool_version: '25.3'
   idcode: '0x4364C0DD'           # read from the live chain 2026-08-21 (bench hw.yml)
   # DE-B0: the committed board-pinout subscription — every port of
@@ -352,17 +351,15 @@ hooks:
     script: tools/sim/pre_sim_seed_libs.py
     args: []
   pre_build:
-  # golden-path-preflight (tools/preflight/ds_preflight.py) is deliberately
-  # NOT wired here: its single committed declaration
-  # (tools/preflight/supported_environment.yml) is the Xilinx/Zybo golden
-  # path and explicitly lists "Altera / DE25" under `unsupported` (DS-E0).
-  # Every one of its board/tool_version/traffic_source checks is judged
-  # against Zynq/Vivado-2024.1/PS-CAN facts that this target can never
-  # satisfy, at any host — wiring it here would make every de25_datalogger
-  # build fail closed unconditionally, not gate a real prerequisite. A DE25
-  # supported-environment declaration is DE-G0's job (DE-P0 §5.1, "named in
-  # docs/SUPPORTED_ENVIRONMENT.md by DE-G0"); until it exists this target
-  # carries no preflight hook rather than a permanently-failing one.
+  # golden-path-preflight (tools/preflight/ds_preflight.py) is not wired here,
+  # unlike targets/zybo_datalogger.yml. The DE25 guide runs it as a step of its
+  # own (docs/getting_started/de25.md, steps 1-5: --stage build). Its declaration,
+  # tools/preflight/supported_environment.yml, judges this target by its own
+  # targets.de25_datalogger block (status supported; part A5ED013BB32AE4SCS,
+  # Quartus Prime Pro 25.3.1, the capture-ring DT node; DS-P2.363), and DE25 is
+  # not in its `unsupported` list. Wiring it here would make a failed check stop
+  # every de25_datalogger build (pre_build hooks are fatal by default,
+  # RTL-P3.674); that is a behaviour change, not made in this comment.
   - name: rr_rea_build_id
     script: tools/hooks/run_sdk_generator.py
     # DS-T2.75: stamp the commit+target DESIGN IDENTITY into BUILD_ID (0xD4),

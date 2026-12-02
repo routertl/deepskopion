@@ -7,7 +7,6 @@
 #                                  (port_contract + functional REQs)
 #   - uart_datalogger_protocol.yml — HW message word format (existing)
 #   - UART_DATALOGGER_PROTOCOL.md  — interface narrative
-#   - UART_DATALOGGER_FEATURES.md  — roadmap
 #
 # In-project IP (no namespace / version yet) — promote to publishable
 # once the registry strategy lands.

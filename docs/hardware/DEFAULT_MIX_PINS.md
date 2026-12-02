@@ -1,8 +1,8 @@
-# Default data logger mix: header pins per board
+# Default data logger configuration: header pins per board
 
 Facts verified against deepskopion a47af5a9 and the RouteRTL board registry (`boards/<board>/pinout.yml`) on 2026-11-15.
 
-The three product targets (`zybo_datalogger`, `de25_datalogger`, `pfsoc_datalogger`) build one data logger mix,
+The three product targets (`zybo_datalogger`, `de25_datalogger`, `pfsoc_datalogger`) build one data logger configuration,
 `tools/datalogger-builder/config/datalogger_config.yml`: 2 UART, 2 I2C, 1 SPI, 1 CAN FD and 3 edge data loggers, 14
 inputs. Each input sits on an external header pin. The board pin names JA0..JA7 and JB0..JB7 are the core's `ja` and
 `jb` inputs; each product top wires them to the package pins below.
@@ -11,7 +11,7 @@ Every header input has a weak pull-up, so an input with nothing attached reads h
 high. Without a pull-up an undriven input reads low, and an enabled I2C data logger reports one stretch error per
 25 ms.
 
-`tools/tests/test_default_mix_pin_doc.py` holds these tables equal to the mix, the product targets and the board
+`tools/tests/test_default_mix_pin_doc.py` holds these tables equal to the configuration, the product targets and the board
 registry that RouteRTL emits the location constraints from.
 
 ## Inputs

@@ -34,8 +34,9 @@ completion (~5 min on this bench), and asserts the netlist
 build/pfsoc_datalogger/project/synthesis/deepskopion_pfsoc_top.vm exists.
 The default dry-run mode stays the receipt/regression form so a red is cheap.
 
-Environment contract: needs the bench Libero install (targets yml
-hardware.tool_path) and its local FlexLM daemon. Where Libero is absent
+Environment contract: needs a Libero install that rr's own lookup finds for the
+target (LIBERO_DIR, the EDA registry, PATH or install discovery; the shipped
+target pins no hardware.tool_path) and its local FlexLM daemon. Where Libero is absent
 (cron/CI/fresh clone without EDA tools) the test SKIPS with an explicit
 message rather than failing — the always-on static twin lives in
 test_pfsoc_mss_builder_contract.py::test_fic_rows_match_the_frozen_mss_verilog.
@@ -50,7 +51,6 @@ import time
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "targets" / "pfsoc_datalogger.yml"
@@ -78,10 +78,13 @@ _FIC_ABORT_MARKERS = (
 _FIC_RED_MARKER = "pfsoc FIC sd_connect_pins" + " abort"
 
 
-def _libero_exe() -> Path:
-    cfg = yaml.safe_load(TARGET.read_text(encoding="utf-8"))
-    tool_path = Path(cfg["hardware"]["tool_path"])
-    return tool_path / "Designer" / "bin64" / "libero"
+def _libero_exe() -> Path | None:
+    """The Libero launcher rr resolves for the target (DS-P1.138: the target pins no install)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pfsoc_fit_e2e_leg", ROOT / "tools/ci/pfsoc_fit_e2e_leg.py")
+    leg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(leg)
+    return leg.libero_binary(TARGET)
 
 
 def test_gen_project_elaborates_on_the_real_libero() -> None:
@@ -89,7 +92,7 @@ def test_gen_project_elaborates_on_the_real_libero() -> None:
     if rr is None:
         pytest.skip("NOT EXERCISED: rr CLI not on PATH — cannot drive the Libero gen_project")
     libero = _libero_exe()
-    if not libero.exists():
+    if libero is None or not libero.exists():
         pytest.skip(f"NOT EXERCISED: Libero not installed at {libero} — e2e elaboration needs the bench EDA install")
 
     full_synth = os.environ.get("DS_P2_152_E2E_SYNTH") == "1"

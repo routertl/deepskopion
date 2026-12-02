@@ -38,6 +38,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM, build_fd_frame   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 ARM_PAYLOAD = 0x033            # enable + bit_prescaler 25: 400 clk = 250 kbit/s @ 100 MHz
@@ -110,6 +111,7 @@ def frame_windows(got):
 
 
 @cocotb.test()
+@requires("CAN-REQ-13", "CAN-REQ-15", "CAN-REQ-17")
 async def corner_frames_decode_exactly_at_bench_rates(dut):
     """Every FRAMES entry, on the CTU wire at 400/50 clk, decodes token-exact."""
     cocotb.start_soon(Clock(dut.CLK, 10, unit="ns").start())

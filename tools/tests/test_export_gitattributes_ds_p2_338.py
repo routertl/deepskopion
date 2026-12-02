@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import export_github  # noqa: E402
+from export_inputs import private_tree_only  # noqa: E402  (DS-P1.136: the public export drops the tarball)
 import public_artifact_hygiene as hygiene  # noqa: E402
 
 LFS_RULE = "sw/linux/pfsoc/python_overlay.tar.gz"
@@ -67,6 +68,7 @@ def exported(tmp_path_factory):
 
 def test_the_source_tree_routes_the_dropped_tarball_through_lfs(exported):
     """Positive control: without it the next test could pass on a source that never had the rule."""
+    private_tree_only("sw/linux/pfsoc/python_overlay.tar.gz")  # DS-P1.136: the export's own .gitattributes has no rule for it
     _, files, tracked, source_attrs = exported
     assert any(line.startswith(LFS_RULE) for line in _rules(source_attrs))
     assert LFS_RULE in tracked
@@ -169,6 +171,7 @@ def test_a_rule_matching_a_shipped_file_is_kept_even_if_it_also_matches_a_droppe
 
 def test_the_comment_rewrite_kept_every_source_rule():
     """The source file's comments lost their ticket IDs; its rules must be the ones it had."""
+    private_tree_only("sw/linux/pfsoc/python_overlay.tar.gz")  # DS-P1.136: the export rewrites .gitattributes without the dropped files' rules
     rules = _rules((ROOT / ".gitattributes").read_text(encoding="utf-8"))
     assert rules == [
         "sw/linux/pfsoc/python_overlay.tar.gz filter=lfs diff=lfs merge=lfs -text",

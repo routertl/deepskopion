@@ -3,7 +3,7 @@
  "profile": "routertl-vhdl-strict-provisional",
  "profile_sha256": "87156ffdc2fbc9b140c46b2270d23fa0b5beb6cad61ad388e10618938a847fae",
  "src": "hw/rtl",
- "total": 2936,
+ "total": 2689,
  "counts": {
   "hw/rtl/datalogger/can/can_bit_timing.vhd": {
    "ESA-V-003": 17,
@@ -58,24 +58,9 @@
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/i2c/i2c_datalogger.vhd": {
-   "ESA-V-005": 1,
-   "RTV-V-006": 1,
-   "RTV-V-009": 4,
-   "RTV-V-010": 6,
-   "RTV-V-011": 1,
-   "RTV-V-016": 3,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/i2c/i2c_slave.vhd": {
-   "ESA-V-005": 1,
-   "RR-UNUSED-001": 7,
-   "RTV-V-002": 6,
-   "RTV-V-006": 1,
-   "RTV-V-009": 5,
-   "RTV-V-010": 7,
-   "RTV-V-011": 1,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/infra/arbiter/arbiter.vhd": {
@@ -186,16 +171,6 @@
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/jtag/jtag_datalogger.vhd": {
-   "ESA-V-003": 2,
-   "ESA-V-013": 1,
-   "RTV-V-005": 13,
-   "RTV-V-006": 4,
-   "RTV-V-008": 11,
-   "RTV-V-009": 2,
-   "RTV-V-010": 4,
-   "RTV-V-012": 1,
-   "RTV-V-015": 1,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd": {
@@ -216,56 +191,10 @@
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/qspi/qspi_datalogger.vhd": {
-   "ESA-V-003": 27,
-   "RR-UNUSED-001": 1,
-   "RTV-V-002": 2,
-   "RTV-V-006": 3,
-   "RTV-V-008": 18,
-   "RTV-V-009": 4,
-   "RTV-V-010": 9,
-   "RTV-V-011": 1,
-   "RTV-V-016": 1,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
-  },
-  "hw/rtl/datalogger/uart/uart_baudrate_gen.vhd": {
-   "RTV-V-010": 2,
-   "RTV-V-011": 4,
-   "RTV-V-016": 1,
-   "RTV-V-018": 2
   },
   "hw/rtl/datalogger/uart/uart_datalogger.vhd": {
-   "RR-UNUSED-001": 8,
-   "RTV-V-002": 2,
-   "RTV-V-008": 4,
-   "RTV-V-009": 1,
-   "RTV-V-010": 12,
-   "RTV-V-011": 4,
-   "RTV-V-016": 7,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
-  },
-  "hw/rtl/datalogger/uart/uart_frame_gen.vhd": {
-   "RR-UNUSED-001": 1,
-   "RTV-V-010": 4,
-   "RTV-V-011": 4,
-   "RTV-V-016": 6,
-   "RTV-V-018": 2
-  },
-  "hw/rtl/datalogger/uart/uart_playback.vhd": {
-   "RR-UNUSED-001": 1,
-   "RTV-V-010": 3,
-   "RTV-V-011": 4,
-   "RTV-V-018": 2
-  },
-  "hw/rtl/datalogger/uart/uart_stop_finder.vhd": {
-   "ESA-V-005": 1,
-   "RR-UNUSED-001": 1,
-   "RTV-V-009": 1,
-   "RTV-V-010": 3,
-   "RTV-V-011": 4,
-   "RTV-V-016": 2,
-   "RTV-V-018": 2
   },
   "hw/rtl/de25/axil_apb_shim.vhd": {
    "ESA-V-005": 1,

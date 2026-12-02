@@ -64,7 +64,7 @@ def _readme_rows(doc: Path = SELF_TEST) -> dict[int, str]:
 def test_the_readme_no_longer_claims_the_board_alone_covers_every_logger():
     text = README.read_text(encoding="utf-8")
     assert "the default targets generate their own bus traffic, so a capture runs with the board alone" not in text
-    assert "six of the nine data loggers of the default mix" in text
+    assert "six of the nine data loggers of the default configuration" in text
     # The self-test guide the README links carries the full section; the old claim is banned there too.
     guide = SELF_TEST.read_text(encoding="utf-8")
     assert "the default targets generate their own bus traffic, so a capture runs with the board alone" not in guide
@@ -72,7 +72,7 @@ def test_the_readme_no_longer_claims_the_board_alone_covers_every_logger():
     for doc in _guides():
         assert "the default targets generate their own bus traffic, so a capture runs with the board alone" not in \
             doc.read_text(encoding="utf-8"), doc
-    assert "six of the nine data loggers of the default mix" in guide
+    assert "six of the nine data loggers of the default configuration" in guide
 
 
 def test_the_readme_table_lists_every_logger_of_the_mix():

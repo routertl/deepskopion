@@ -13,7 +13,7 @@
 | H1 | Message width = `C_DATALOGGER_MSG_WIDTH` (32 bits) | ✅ | Defined in `datalogger_pkg.vhd` |
 | H2 | `device_id` in bits [31:27] (5 bits) | ✅ | Must match `G_*_DEV_ID` generic |
 | H3 | 3-bit `type` field in bits [26:24] | ⚠️ | Required for standard dataloggers. Non-standard (`nonstd/`) may use these bits for flags with documented justification. |
-| H4 | 16-bit `timestamp` in bits [23:8] | ✅ | Source: global 1µs timestamp bus |
+| H4 | 16-bit `timestamp` in bits [23:8] | ✅ | Source: the low bits of the global 64-bit `clk_sys` counter (10 ns per count at 100 MHz) |
 | H5 | 8-bit `data/payload` in bits [7:0] | ✅ | Content depends on message type |
 | H6 | Must use `datalogger_pkg.all` for shared constants | ✅ | |
 
@@ -33,8 +33,8 @@
 | :- | :---------- | :-------: | :---- |
 | T1 | Accept external `TIMESTAMP` port (≥16 bits wide) | ✅ | `G_TIMESTAMP_WIDTH` generic |
 | T2 | Use lower 16 bits in message `[23:8]` | ✅ | For ZS header timestamp alignment |
-| T3 | Document timestamp resolution | ✅ | Typically 1µs at 100 MHz |
-| T4 | If sub-µs extension is used, document in YAML | ⚠️ | Edge Detector uses `[7:0]` for this |
+| T3 | Document timestamp resolution | ✅ | 1 `clk_sys` cycle: 10 ns at 100 MHz |
+| T4 | If sub-µs extension is used, document in YAML | ✅ | No PL word carries one: the edge word holds 24 timestamp bits in [23:0]. The host `EDGE_EVENTS` word carries a sub-µs extension (`contracts/wave_stream_v1`) |
 | T5 | **Stamp at CAPTURE, not delivery** | ✅ | Freeze the timestamp at the capture instant; never read `TIMESTAMP` combinationally into an RDY-stallable output |
 
 ### T5 — capture-time stamping (the rule, the why, the how)
@@ -54,7 +54,7 @@ back-to-back after a stall get near-identical timestamps).
 1. **`fifo`** — write the `(timestamp, payload)` tuple into the message FIFO
    *together, at the capture instant*; the `RDY`/full backpressure gates the FIFO
    *read*, but the captured timestamp rides with the data. Exemplars: `uart`
-   (`fifoUartDin`), `jtag` (staged → `MsgRam`), `edge` (`fifoEdDin`).
+   (`fifoUartDin`), `jtag` (staged → `msgRam_r`), `edge` (`fifoEdDin`).
 2. **`latch`** — register the timestamp (and the payload bits) into a dedicated
    reg at the capture/decode cycle, and build the output message from the *latched*
    reg, never live `TIMESTAMP`. Exemplars: `i2c` (`msgPayload_r`/`msgEvent_r`
@@ -121,9 +121,9 @@ classified here.
 | :- | :---------- | :-------: | :---- |
 | D1 | `<PROTOCOL>_DATALOGGER_PROTOCOL.md` — interface specification | ✅ | |
 | D2 | `<protocol>_datalogger_protocol.yml` — machine-readable HW word format | ✅ | |
-| D3 | `<PROTOCOL>_DATALOGGER_FEATURES.md` — roadmap/backlog | ✅ | |
+| D3 | `FDD.md` — design document | ✅ | |
 | D4 | `test_<protocol>_datalogger*.py` — cocotb verification suite | ✅ | |
-| D5 | `COVERAGE.md` — verification maturity matrix | ⚠️ | Required for production dataloggers |
+| D5 | `requirements.yml` — behavioural contract the tests bind to | ✅ | |
 
 ## 8b. routertl IP Contract
 
@@ -161,7 +161,7 @@ rr sim coverage-map  hw/rtl/datalogger/<proto>/
 | S1 | 32-bit HW word maps to 4-byte ZS payload | ✅ | `payload_len = 4` in `zs_msg_header_t` |
 | S2 | `device_id` maps to `datalogger_id` in ZS header | ✅ | |
 | S3 | `type` field maps to `msg_type` in ZS header | ⚠️ | Non-standard dataloggers use `msg_type = 0` (DATA) |
-| S4 | 16-bit timestamp expandable to 64-bit global time | ✅ | Via timestamp synchronization infrastructure |
+| S4 | 16-bit timestamp expandable to 64-bit global time | ✅ | Through the 64-bit `timestamp` of the frame header that carries the record |
 | S5 | Document the HW word → ZS header mapping in YAML | ✅ | |
 
 ---
@@ -192,7 +192,7 @@ exactly when each channel armed and disarmed:
 | i2c     | ✅ | shared `datalogger_lifecycle` | global RST |
 | uart    | ✅ | shared `datalogger_lifecycle` | global RST (coexists with `dataloggerRst`) |
 | level   | ✅ | shared `datalogger_lifecycle` | global RST |
-| jtag    | ✅ | inline (`C_TypeEvent` + `C_EvEnabled`/`C_EvDisabled`) — reference impl | global RST (ESA two-process) |
+| jtag    | ✅ | inline (`C_TYPE_EVENT` + `C_EV_ENABLED`/`C_EV_DISABLED`) — reference impl | global RST (ESA two-process) |
 | qspi    | ✅ | inline (enable→`0x03` / disable→`0x00`, type `100`) | global RST |
 | edge    | ❌ EXEMPT | bespoke frame: the type bits hold S/F/E flags (cf. H3 ❌, justified). Enable/disable observable via stream start/stop. | — |
 | timestamp_sync | ❌ EXEMPT | infra heartbeat: reuses type `100` for its payload and its low byte spans `{0x00,0x40,0x80,0xC0}` (DISABLED=`0x00` collides). The heartbeat cadence IS the liveness signal. | — |
@@ -239,7 +239,7 @@ regression. Each reset-adopting datalogger carries a reconfig regression
 
 ## Validation Matrix Template
 
-Copy this table into each datalogger's `COVERAGE.md`:
+The matrix records a datalogger's compliance, one row per requirement group:
 
 | # | Requirement | Status | Artifact / RTL Line |
 | :- | :---------- | :----: | :------------------ |
@@ -257,35 +257,3 @@ Copy this table into each datalogger's `COVERAGE.md`:
 | Y1–Y7 | YAML spec | | |
 | D1–D5 | Documentation | | |
 | S1–S5 | SW integration | | |
-
-### UART Datalogger (Reference)
-
-| # | Req | Status | Notes |
-| :- | :-- | :----: | :---- |
-| H1–H6 | HW format | ✅ | Full standard compliance |
-| M1 | PAYLOAD | ✅ | Types `0b010`, `0b011` |
-| M2 | CONFIG | ✅ | Type `0b001`, post-calibration |
-| M3 | STATUS | ✅ | Type `0b100`, 5 status codes |
-| C1–C5 | CONFIG | ✅ | Single enable bit, auto-calibration |
-| F1–F5 | FIFO | ✅ | FWFT, depth configurable |
-| E1–E3 | Errors | ✅ | Port + STATUS messages |
-| Y1–Y7 | YAML | ✅ | `uart_datalogger_protocol.yml` |
-| D1–D5 | Docs | ⚠️ | Missing FEATURES.md, COVERAGE.md |
-
-### Edge Detector Datalogger
-
-| # | Req | Status | Notes |
-| :- | :-- | :----: | :---- |
-| H1–H2 | HW format | ✅ | 32-bit, device_id compliant |
-| H3 | type [26:24] | ❌ | Uses S/F/E flags (justified divergence) |
-| H4 | timestamp | ✅ | Standard 16-bit timestamp |
-| H5 | data [7:0] | ❌ | Uses sub-µs extension (justified) |
-| M1 | PAYLOAD | ⚠️ | Implicit — every message is payload |
-| M2 | CONFIG | ❌ | Not applicable (justified) |
-| M3 | STATUS | ❌ | **Needs RTL review** |
-| C1–C5 | CONFIG | ✅ | Uses config_control, 4 control codes |
-| F1–F5 | FIFO | ✅ | FWFT, depth 8, width 27 |
-| E1 | Error port | ✅ | ED_ERRORS port exists |
-| E2–E3 | Error msgs | ❌ | **Needs RTL review** |
-| Y1–Y7 | YAML | ✅ | Updated in this audit |
-| D1–D5 | Docs | ❌ | Missing PROTOCOL.md, FEATURES.md, COVERAGE.md |

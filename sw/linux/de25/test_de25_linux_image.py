@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fcntl
 import functools
+import hashlib
 import importlib.util
 import io
 import os
@@ -16,6 +17,8 @@ import re
 import sys
 import tarfile
 import tempfile
+import urllib.error
+import urllib.request
 import zlib
 
 import pytest
@@ -205,20 +208,39 @@ def _write_socfpga_sdcard_image(
                         f"seek={p2_start}", "conv=notrunc", "status=none"], check=True)
 
 
+def _stage_inputs_root() -> Path:
+    """Where the shared stage inputs live: DE25_TEST_STAGE_INPUTS when set
+    (DS-P2.227), else ${XDG_CACHE_HOME:-~/.cache}/deepskopion/
+    de25-stage-inputs-<toolchain sha16>.
+
+    DS-P2.237: the default used to sit under TMPDIR. Commit gates and git-land
+    each run with a fresh private TMPDIR, so every gate downloaded ~900 MB again,
+    left the copy behind, and an upstream HTTP 504 failed the stage tests and
+    refused lands unrelated to DE25. The per-user cache is safe to share: every
+    archive in it is sha256-checked on every use."""
+    override = os.environ.get("DE25_TEST_STAGE_INPUTS")
+    if override:
+        return Path(override)
+    xdg = os.environ.get("XDG_CACHE_HOME", "")
+    # The XDG spec says a relative XDG_CACHE_HOME is invalid and must be ignored.
+    base = Path(xdg) if os.path.isabs(xdg) else Path.home() / ".cache"
+    return base / "deepskopion" / (
+        "de25-stage-inputs-" + de25_linux_image.de25_toolchain_stage.TOOLCHAIN_SHA256[:16])
+
+
 @functools.lru_cache(maxsize=None)
 def _shared_stage_inputs() -> tuple[Path, Path]:
     """One checksum-verified copy of the stage's pinned inputs and one unpacked
-    toolchain, shared by every real-stage test of a session: (cache, toolchain).
+    toolchain, shared by every real-stage test: (cache, toolchain).
 
     Each real-stage test used to download the 145 MB toolchain archive into its
     own tmp_path and unpack it (735 MB), about 1.3 GB per test. The directory
-    is keyed by the toolchain sha256 under the session's TMPDIR, filled once
-    under a lock (pytest-xdist workers share it), and every archive in it is
-    verified by de25_linux_image._fetch_pinned, here and again by the stage.
-    DE25_TEST_STAGE_INPUTS overrides the location (DS-P2.227)."""
+    (_stage_inputs_root) is keyed by the toolchain sha256, filled once under a
+    lock (pytest-xdist workers and concurrent gates share it), and every archive
+    in it is verified by de25_linux_image._fetch_pinned, here and again by the
+    stage."""
     m = de25_linux_image
-    root = Path(os.environ.get("DE25_TEST_STAGE_INPUTS") or Path(tempfile.gettempdir()) / (
-        "de25-stage-inputs-" + m.de25_toolchain_stage.TOOLCHAIN_SHA256[:16]))
+    root = _stage_inputs_root()
     root.mkdir(parents=True, exist_ok=True)
     cache, toolchain = root / "cache", root / "toolchain"
     with open(root / ".lock", "w") as lock:
@@ -265,6 +287,97 @@ def _run_stage(output: Path, cache: Path | None = None) -> subprocess.CompletedP
         cwd=ROOT, capture_output=True, text=True, check=False,
     )
 
+
+
+class _FakePinnedHosts:
+    """Stands in for the five archive hosts _shared_stage_inputs downloads from:
+    every pin is re-pointed at a small synthetic archive, `served` records each
+    download, and once `offline` is set any download fails as an upstream 504."""
+
+    def __init__(self, monkeypatch, tmp_path: Path):
+        m, tc = de25_linux_image, de25_linux_image.de25_toolchain_stage
+        tarball = io.BytesIO()
+        with tarfile.open(fileobj=tarball, mode="w:xz") as tar:
+            for tool in ("gcc", "ld"):
+                data = b"#!/bin/sh\n"
+                info = tarfile.TarInfo(f"{tc.TOOLCHAIN_DIR_NAME}/bin/{tc.CROSS_PREFIX}{tool}")
+                info.size, info.mode = len(data), 0o755
+                tar.addfile(info, io.BytesIO(data))
+        bodies = {
+            m.MSGPACK_URL: b"synthetic msgpack", m.PYTHON_URL: b"synthetic cpython",
+            tc.TOOLCHAIN_URL: tarball.getvalue(), m.IPROUTE2_URL: b"synthetic iproute2",
+            m.CAN_UTILS_URL: b"synthetic can-utils",
+        }
+        for module, attr, url in (
+                (m, "MSGPACK_SHA256", m.MSGPACK_URL), (m, "PYTHON_SHA256", m.PYTHON_URL),
+                (tc, "TOOLCHAIN_SHA256", tc.TOOLCHAIN_URL), (m, "IPROUTE2_SHA256", m.IPROUTE2_URL),
+                (m, "CAN_UTILS_SHA256", m.CAN_UTILS_URL)):
+            monkeypatch.setattr(module, attr, hashlib.sha256(bodies[url]).hexdigest())
+        self.bodies, self.served, self.offline = bodies, [], False
+        self.monkeypatch, self.tmp_path = monkeypatch, tmp_path
+        monkeypatch.setattr(urllib.request, "urlretrieve", self._urlretrieve)
+        monkeypatch.delenv("DE25_TEST_STAGE_INPUTS", raising=False)
+        monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
+
+    def _urlretrieve(self, url, filename):
+        if self.offline:
+            raise urllib.error.HTTPError(url, 504, "Gateway Time-out", None, None)
+        self.served.append(url)
+        Path(filename).write_bytes(self.bodies[url])
+        return filename, None
+
+    def run_under_fresh_tmpdir(self, name: str) -> tuple[Path, Path]:
+        """One gate's view: a fresh private TMPDIR, then the suite's real
+        (uncached) _shared_stage_inputs."""
+        tmpdir = self.tmp_path / name
+        tmpdir.mkdir()
+        self.monkeypatch.setenv("TMPDIR", str(tmpdir))
+        self.monkeypatch.setattr(tempfile, "tempdir", None)   # gettempdir() re-reads TMPDIR
+        assert tempfile.gettempdir() == str(tmpdir)
+        return _shared_stage_inputs.__wrapped__()
+
+
+def test_stage_inputs_cache_survives_a_fresh_tmpdir_and_stays_sha_checked_ds_p2_237(
+        tmp_path, monkeypatch):
+    """DS-P2.237: two gates, each with its own private TMPDIR, share one
+    per-user cache, so the second downloads nothing and passes with the
+    archive hosts answering 504; a tampered archive in that cache is still
+    refused by the sha256 pin rather than used or silently replaced."""
+    hosts = _FakePinnedHosts(monkeypatch, tmp_path)
+    first_cache, first_toolchain = hosts.run_under_fresh_tmpdir("gate-1-tmp")
+    assert len(hosts.served) == 5, hosts.served
+
+    hosts.offline = True
+    try:
+        second = hosts.run_under_fresh_tmpdir("gate-2-tmp")
+    except urllib.error.HTTPError as exc:
+        second = exc
+    assert not isinstance(second, urllib.error.HTTPError), (
+        "a fresh TMPDIR re-downloaded the pinned inputs and hit the upstream "
+        f"{second}; the stage-input cache is not shared")
+    assert second == (first_cache, first_toolchain)
+    assert first_cache.parent == (tmp_path / "xdg-cache" / "deepskopion" / (
+        "de25-stage-inputs-" + de25_linux_image.de25_toolchain_stage.TOOLCHAIN_SHA256[:16]))
+    assert (first_toolchain / "bin" / "aarch64-none-linux-gnu-gcc").is_file()
+    assert len(hosts.served) == 5, hosts.served
+
+    archive = first_cache / f"msgpack-{de25_linux_image.MSGPACK_VERSION}.tar.gz"
+    archive.write_bytes(archive.read_bytes() + b"tampered")
+    with pytest.raises(RuntimeError, match="corrupt pinned input"):
+        hosts.run_under_fresh_tmpdir("gate-3-tmp")
+    assert archive.read_bytes().endswith(b"tampered"), "the tampered archive was replaced"
+    assert len(hosts.served) == 5, hosts.served
+
+
+def test_stage_inputs_override_still_wins_over_the_user_cache_ds_p2_237(tmp_path, monkeypatch):
+    """DE25_TEST_STAGE_INPUTS (DS-P2.227) still places the shared inputs, and
+    then nothing is written under the per-user cache."""
+    hosts = _FakePinnedHosts(monkeypatch, tmp_path)
+    monkeypatch.setenv("DE25_TEST_STAGE_INPUTS", str(tmp_path / "pinned"))
+    cache, toolchain = hosts.run_under_fresh_tmpdir("gate-tmp")
+    assert (cache, toolchain) == (tmp_path / "pinned" / "cache", tmp_path / "pinned" / "toolchain")
+    assert len(list(cache.iterdir())) == 5
+    assert not (tmp_path / "xdg-cache").exists()
 
 def _elf_needed(data: bytes) -> list[str]:
     """DT_NEEDED names of a 64-bit little-endian ELF shared object."""

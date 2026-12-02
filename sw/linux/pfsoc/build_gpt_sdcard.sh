@@ -54,8 +54,13 @@ while [ $# -gt 0 ]; do
     --from)     FROM_STAGING="$2"; shift 2 ;;
     --out)      OUT="$2"; shift 2 ;;
     --hss-dir)  HSS_DIR="$2"; shift 2 ;;
-    # No effect. Accepted so an old full-mode command reaches the refusal below.
-    --size-mb)  shift; [ $# -eq 0 ] || shift ;;
+    # No effect. Accepted, with its value, so an old full-mode command reaches
+    # the refusal below. A missing value (nothing, or another option) is refused.
+    --size-mb)
+      case "${2-}" in
+        ""|-*) echo "build_gpt_sdcard.sh: --size-mb is missing its value" >&2; exit 2 ;;
+      esac
+      shift 2 ;;
     -h|--help)  sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac

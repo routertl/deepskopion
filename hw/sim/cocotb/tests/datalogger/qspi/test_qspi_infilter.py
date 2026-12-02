@@ -1,7 +1,7 @@
 # rr unknown-llm (AI-generated)
 """DS-P3.93 — qspi_datalogger input glitch-filter (G_ENABLE_INFILTER) coverage.
 
-The G_ENABLE_INFILTER=1 generate branch (qspi_datalogger.vhd:169-181) wraps every
+The G_ENABLE_INFILTER=1 generate branch (qspi_datalogger.vhd:188-204) wraps every
 QSPI_PINS bit in a `tich.infilter` 2-cycle agreement debouncer (PULSE_OUT only
 follows once all G_DEB_CYCLES samples agree → sub-2-cycle transients are
 rejected). It had zero coverage. This build turns it on.

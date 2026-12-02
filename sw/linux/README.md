@@ -23,7 +23,7 @@ needs at runtime:
 | Device       | Base addr     | Span    | Purpose |
 | :----------- | :------------ | :------ | :------ |
 | `system_regs`| `0x43C00000`  | 64 KB   | Register bank (telemetry counters + ring locator) |
-| `ddr_ring`   | `0x10000000`  | 256 MB  | PS-DDR window for zs_msg frames from the framer |
+| `ddr_ring`   | `0x10000000`  | 256 MB  | PS-DDR window for zs_msg frames from the framer; reserved from Linux (`/reserved-memory`, no-map) |
 
 The `system_regs` entry carries a `regbank_ref:` pointing at
 `../../project_regbank.yml` so the generated UIO bindings carry

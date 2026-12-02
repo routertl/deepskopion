@@ -143,6 +143,14 @@ if [ -r "${EXPECT_FILE}" ]; then
     [ -n "${DS_EXPECTED_DAEMON_VERSION:-}" ] && export DS_EXPECTED_DAEMON_VERSION
 fi
 
+# DS-P2.445 MEASURED on the DE25: lines appended to ${LOG_FILE} up to ~30 s
+# before an outlet power cut were lost or read back as NUL bytes — a `>>`
+# redirect leaves them in the page cache. Each one-shot write below is
+# therefore followed by a BusyBox `sync`; the daemon itself writes the log
+# through --log-file (an fsync per line). Each write keeps its own exit status
+# in _ds_rc across the sync, so the callers' checks are unchanged; the commands
+# are written out (no "$@" wrapper) so the DE25 rootfs check can judge them.
+
 start() {
     echo "Starting ${NAME}..."
     [ -d "${DAEMON_DIR}" ] || { echo "  ${DAEMON_DIR} missing — daemon not staged?" >&2; exit 1; }
@@ -157,7 +165,10 @@ start() {
     # inside its own subshell where nothing was watching, so `echo $!` still
     # reported a "successful" start. The daemon had, on the evidence, NEVER
     # run on DE25. Fail LOUD and BEFORE either of those, instead.
-    if ! python3 -c "print(1)" >>"${LOG_FILE}" 2>&1; then
+    python3 -c "print(1)" >>"${LOG_FILE}" 2>&1
+    _ds_rc=$?
+    sync
+    if [ "${_ds_rc}" -ne 0 ]; then
         echo "  python3 self-test FAILED (python3 -c 'print(1)' did not run) —" >&2
         echo "  see ${LOG_FILE}; refusing to start ${NAME} (DS-P1.57)" >&2
         exit 1
@@ -180,19 +191,26 @@ start() {
     # See sw/stream/arm_datalogger_defaults.py for the measurement. The "1206 stop
     # errors in 10 s" that motivated all this was resolved separately as ring
     # backfill replaying real history — DS-P3.136 / DS-P2.80, not a framing bug.
-    python3 -m sw.stream.arm_datalogger_defaults >> "${LOG_FILE}" 2>&1 \
-        || echo "  datalogger arming failed — see ${LOG_FILE}" >&2
+    python3 -m sw.stream.arm_datalogger_defaults >>"${LOG_FILE}" 2>&1
+    _ds_rc=$?
+    sync
+    [ "${_ds_rc}" -eq 0 ] || echo "  datalogger arming failed — see ${LOG_FILE}" >&2
 
     # DS-T2.4 fix: shell-level fork so the daemon's stdout/stderr inherit
     # the >>$LOG_FILE redirect. busybox start-stop-daemon --background
     # closes the spawned child's stdio → invisible crashes.
     # PYTHONUNBUFFERED=1 keeps lines unbuffered through the redirect.
+    # DS-P2.445: --log-file makes the daemon write its log itself, one fsync
+    # per line (sw/stream/durable_log.py). The `>>` redirect stays only as a
+    # backup for what reaches stderr outside logging.
     # --source: 'eye' = the lean eye-diagram fixture, which has no PS-DDR ring and
     # streams the freq×phase eye sweep as DOMAIN_EYE annotations to RouteWave's
     # BathtubView; 'ddr' = the datalogger targets' PS-DDR datalogger ring.
     echo "  source=${SOURCE}"
+    # shellcheck disable=SC2094  # the daemon and the redirect both only append to the log
     (PYTHONUNBUFFERED=1 python3 -m sw.stream \
         --source "${SOURCE}" ${MMIO_ARGS} ${CLK_ARGS} ${RING_ARGS} \
+        --log-file "${LOG_FILE}" \
         --listen 0.0.0.0:7475 -v >> "${LOG_FILE}" 2>&1) &
     echo $! > "${PID_FILE}"
 }

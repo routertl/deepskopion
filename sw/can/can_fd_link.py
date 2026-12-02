@@ -19,7 +19,7 @@ on any board that runs Python (DS-P2.226):
   point; Linux sets 87.5 % at 250 kbit/s, and a datalogger left at 75 % reads every
   field after BRS one bit late. Run it after ``setup``.
 
-Usage on the board (250 kbit/s nominal, docs/hardware/BRING_UP_CAN.md:64)::
+Usage on the board (250 kbit/s nominal)::
 
     # The datalogger arms only at 250 kbit/s nominal: 500k is not representable at 16 TQ.
     python3 -m sw.can.can_fd_link setup can0 --bitrate 250000 --dbitrate 2000000
@@ -305,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("setup", help="set CAN FD bit rates and bring the link up")
     s.add_argument("ifname")
-    s.add_argument("--bitrate", type=int, default=250_000)   # BRING_UP_CAN.md:64
+    s.add_argument("--bitrate", type=int, default=250_000)   # the 250 kbit/s nominal rate the datalogger arms at
     s.add_argument("--dbitrate", type=int, default=2_000_000)
     e = sub.add_parser("exchange", help="send the default sequence and read it back")
     e.add_argument("--tx", default="can0")

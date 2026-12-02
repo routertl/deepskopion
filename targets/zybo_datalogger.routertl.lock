@@ -240,7 +240,7 @@ dependencies:
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_xpm_body.vhd
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_mixed_xpm_body.vhd
   url: https://github.com/djmazure/rr-ddr-stream.git
-locked_at: '2026-11-24T20:56:06+00:00'
+locked_at: '2026-12-02T04:44:21+00:00'
 package_constraints:
 - kind: xdc
   path: libs/routertl/rea/constraints/rr_rea_scoped.xdc
@@ -356,11 +356,11 @@ resolved_hierarchy:
   - hw/rtl/deepskopion_top.vhd
   top: deepskopion_top
 sdk:
-  commit: unknown
+  commit: 379830f553b67f050180bb0b45147b2d45ab35f3
   dirty: false
   dirty_path_count: 0
   dirty_paths: []
-  version: 5.7.0
+  version: 5.8.0
 simulation:
   simulator: nvc
   version: 1.19.3
@@ -374,15 +374,15 @@ sources:
 - path: hw/rtl/datalogger/can/can_crc21.vhd
   sha256: cc6d66bee624523c87fba6e81996467f80eda95a510eb62bae9a955884b40f11
 - path: hw/rtl/datalogger/can/can_datalogger.vhd
-  sha256: f25202b5a9defb0fd54621101ab46c09caa3674856a57d3b5654b6fe7e32796f
+  sha256: 542f14df613c4adf6d689fbf82981af500bfa23ad055e4f770dcf9bf98adf1e9
 - path: hw/rtl/datalogger/can/can_destuff.vhd
   sha256: ef82ac309d0a3e5755e77ce420f881be6386a7e51fbe4191dfeb84b5a5d35d42
 - path: hw/rtl/datalogger/can/can_frame_fsm.vhd
   sha256: 9e7c465e1e2d4f1c8618cfa9c5b7c94fcde6ea8bb47c3ec1ac551414883a90d2
 - path: hw/rtl/datalogger/i2c/i2c_datalogger.vhd
-  sha256: 0286445c05f29b3569576700e7795837b26bf73c3ec3fd6fca1dddaf4e1a2535
+  sha256: 93b7d49974388918d2765de99563c342b129ef90de5bdc16aff496ccf9532688
 - path: hw/rtl/datalogger/i2c/i2c_slave.vhd
-  sha256: d6736f8ed81c1baaa32c0e2adcae1f3ed1bf82018d22d6ee49e714e63a57f9e3
+  sha256: 475bf1297b5d477f55f18b0d130b98e42d1153dad72ed36f242d4cfe40442e97
 - path: hw/rtl/datalogger/infra/arbiter/arbiter.vhd
   sha256: af1a7c73f2310824ec664e7209269b0aa9b5bad06fe42f3679bdce54118591b7
 - path: hw/rtl/datalogger/infra/config_control/config_control.vhd
@@ -408,17 +408,17 @@ sources:
 - path: hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd
   sha256: a2164780f6a755301e74fdba4cca55f45574f0b0c489ead70f3e184f246743c4
 - path: hw/rtl/datalogger/qspi/qspi_datalogger.vhd
-  sha256: b0b508c983312991e19d345516e70fb0b15b78fe9f7e22ed8f15e50634d85345
+  sha256: f0c3bd1f1e2cdd50679df382b966cb65f33f9f1276600c4d6f9fbc4ee203a770
 - path: hw/rtl/datalogger/uart/uart_baudrate_gen.vhd
-  sha256: 7cef87293bb8ae1c3f4a55029e8bfe3dcc9840f6771f1ed3e57fbaddce3a3776
+  sha256: 3841557b92e56e2eb9296ef4b60a9ebd5db7178ed5a262e015b22c17a35febaa
 - path: hw/rtl/datalogger/uart/uart_datalogger.vhd
-  sha256: cb29070215c715747b94d5abdbbe9f0e414c4cdcfe18ac6f66ac0cb8b684867c
+  sha256: 10494b48673b436e89e61b36cf152abc11d08b53808d16bb3020f85fab698fa9
 - path: hw/rtl/datalogger/uart/uart_frame_gen.vhd
-  sha256: 6152926869d378766c8f687243509927dccb5297db8d8de7db35a85e8fce774a
+  sha256: 5ec19904be441be22e54c3b7ec0b336648ad7e450796fccfc18ae1adbb2229b7
 - path: hw/rtl/datalogger/uart/uart_playback.vhd
-  sha256: f29252b6db426e709050387f12a682d7ae086200025b6bae77b486ed15f9a7b9
+  sha256: 2db6e95b0358361ba9791b0efec896fd2ae9f46e37c544ee74c1c7714abf4667
 - path: hw/rtl/datalogger/uart/uart_stop_finder.vhd
-  sha256: 4dfbbf360eb6f76baebf60d015d318f54040931ebfbdf07f1fe58cf164fe1524
+  sha256: f327d8dbed7a79f483376b2858f60f8894fe4ab2f0ffc29f23f9560b570f8885
 - path: hw/rtl/de25/axil_apb_shim.vhd
   sha256: a87d9a1490e55017478f4f97443798f5ae08b6877bfececf78dad13b6e5045d1
 - path: hw/rtl/de25/axil_demux3.vhd
@@ -426,9 +426,9 @@ sources:
 - path: hw/rtl/de25/lwh2f_axilite_bridge.vhd
   sha256: fa964b9d127b7452380bd577976b34cf710c4c3d8e6ade043aea3f2c7f33308a
 - path: hw/rtl/deepskopion_core.vhd
-  sha256: a8beaefa290d2febc55ef70a219661a8b67234b86283dea47228c20cb9bb2549
+  sha256: f170f14f1f82b889829ee60569bed76fe8b036757e626768c2fdda7d79214253
 - path: hw/rtl/deepskopion_top.vhd
-  sha256: b8313aceff64005d58be0e29641f774ec72393bdfa18e7e5283b41e53db024ba
+  sha256: d159a700e55db512a038f213c4a83e54467c013dd8374d19ed8be4e0efd3762d
 - path: hw/rtl/emio/ds_emio_mux.vhd
   sha256: b953961d164a930925268b11c3d348e7954ce9af69bc8392e19e5fef028bc092
 - path: hw/rtl/emio/glitch_filter.vhd

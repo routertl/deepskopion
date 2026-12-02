@@ -304,11 +304,11 @@ def test_docs_define_sync_direction_and_pass_export_gate(tmp_path):
     assert sync_doc.is_file(), "docs/GITHUB_SYNC.md must exist and define the sync direction"
 
     content = sync_doc.read_text(encoding="utf-8")
-    # Must describe bidirectional sync: Bitbucket -> GitHub, GitHub -> Bitbucket
-    assert "Bitbucket" in content
+    # Must describe bidirectional sync: development repository -> GitHub and back
+    assert "Bitbucket" not in content, "the public sync doc names no private hosting (owner 2026-11-27)"
     assert "GitHub" in content
-    assert "outbound" in content.lower() or "bitbucket to github" in content.lower() or "bitbucket → github" in content.lower()
-    assert "inbound" in content.lower() or "github to bitbucket" in content.lower() or "github → bitbucket" in content.lower()
+    assert "outbound" in content.lower() and "development repository → github" in content.lower()
+    assert "inbound" in content.lower() and "github → development repository" in content.lower()
     assert "export_github.py" in content or "export" in content
 
     # Must pass export gate

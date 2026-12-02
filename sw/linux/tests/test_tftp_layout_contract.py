@@ -72,7 +72,7 @@ ROOT_DOC = "README.md"
 # exists to prevent.
 LIVE_REFERRER_HOLDOUTS = frozenset({
     "kv260_linux.bit",  # <board-ip>/h264-dec/kv260_linux.bit -> ../../kv260_linux.bit
-    "dssw.tgz",         # docs/DEEPSKOPION_DEV_GUIDE.md §6.2 SW-refresh loop (bare fetch)
+    "dssw.tgz",         # the board-side SW-refresh loop fetches it bare
     # KV260 host binaries fetched BARE (`tftp -g -r <name>`, no path prefix) by the
     # sibling kv260_linux checkout, so a bare name resolves to the top level and
     # moving them 404s the fetch — standing hazard KV2-P3.4 / NET_DEPLOY_EPIC Haz.87.

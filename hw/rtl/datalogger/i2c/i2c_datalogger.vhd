@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : i2c_datalogger
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-02-11
 -- Last update: 2025-02-11
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: i2c raw data datalogger
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -54,7 +56,7 @@ entity i2c_datalogger is
       --
       I2C_ERRORS  : out std_logic_vector(G_ERROR_WIDTH-1 downto 0)
       );
-end i2c_datalogger;
+end entity i2c_datalogger;
 
 
 architecture rtl of i2c_datalogger is
@@ -62,7 +64,8 @@ architecture rtl of i2c_datalogger is
   --------------------------------------------------------------------------
   -- Constants
   --------------------------------------------------------------------------
-  constant C_DEVICE_ID : std_logic_vector(G_I2C_ID_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(G_I2C_DEV_ID, G_I2C_ID_WIDTH));
+  constant C_DEVICE_ID : std_logic_vector(G_I2C_ID_WIDTH - 1 downto 0) :=
+    std_logic_vector(to_unsigned(G_I2C_DEV_ID, G_I2C_ID_WIDTH));
   constant C_TIMESTAMP_SLICE_HIGH      : natural                      := 16;
   --
   constant C_I2C_EVENT_WIDTH           : natural := 8;
@@ -97,13 +100,13 @@ architecture rtl of i2c_datalogger is
   --------------------------------------------------------------------------
   -- Types
   --------------------------------------------------------------------------
-  type t_fsmI2c is (I2C_DISABLED, I2C_WAIT_START, I2C_CAPTURE_ADDRESS, I2C_WAIT_ACK, I2C_CAPTURE_DATA);
+  type t_fsm_i2c is (I2C_DISABLED, I2C_WAIT_START, I2C_CAPTURE_ADDRESS, I2C_WAIT_ACK, I2C_CAPTURE_DATA);
 
   --------------------------------------------------------------------------
   -- Signals
   --------------------------------------------------------------------------
-  signal fsmI2c_r       : t_fsmI2c := I2C_DISABLED;
-  signal fsmI2c_n       : t_fsmI2c;
+  signal fsmI2c_r       : t_fsm_i2c := I2C_DISABLED;
+  signal fsmI2c_n       : t_fsm_i2c;
   signal scl            : std_logic;
   signal sda            : std_logic;
   signal sclRisingEdge  : std_logic;
@@ -261,7 +264,7 @@ i_sda_falling_edge : entity tich.edge_detector
     stopCondition  <= '1' when scl = '1' and sdaRisingEdge = '1' else '0';
 
 
-    nsl_fsm : process(all)
+    pr_nsl_fsm : process(all)
       variable payloadAccepted : std_logic;
       variable eventAccepted   : std_logic;
     begin
@@ -366,11 +369,14 @@ i_sda_falling_edge : entity tich.edge_detector
               ack_n      <= '1'; -- Default ACK
               fsmI2c_n   <= I2C_WAIT_ACK;
             end if;
+          when others =>
+            null;
         end case;
         -- non-sequential events
         -- Repeated START condition detected
         if configEnable = '1' then
-          if startCondition = '1' and repeatedStart_r = '1' then -- Start detected when the previous state was not waiting for a START condition
+          -- Start detected when the previous state was not waiting for a START condition
+          if startCondition = '1' and repeatedStart_r = '1' then
             fsmI2c_n        <= I2C_CAPTURE_ADDRESS;
             msgEventVld_n   <= '1';
             msgEvent_n      <= C_I2C_TYPE_EVENT & timeStampSlice & C_I2C_EVENT_REPEATED_START;
@@ -385,7 +391,9 @@ i_sda_falling_edge : entity tich.edge_detector
             fsmI2c_n        <= I2C_WAIT_START;
             msgEventVld_n   <= '1';
             msgEvent_n      <= C_I2C_TYPE_EVENT & timeStampSlice & C_I2C_EVENT_STOP;
-            if cntSamples_r /= 1 then -- This should be 0 after the ACK/NACK, + 1 after the first rising edge of SCL (necesary for the STOP condition)
+            -- This should be 0 after the ACK/NACK, + 1 after the first rising edge of SCL
+            -- (necesary for the STOP condition)
+            if cntSamples_r /= 1 then
               msgEvent_n      <= C_I2C_TYPE_EVENT & timeStampSlice & C_I2C_EVENT_STOP_ERROR;
             end if;
           end if;
@@ -409,11 +417,11 @@ i_sda_falling_edge : entity tich.edge_detector
         if configEnable = '0' then
           fsmI2c_n        <= I2C_DISABLED;
         end if;
-    end process;
+    end process pr_nsl_fsm;
 
 
     -- Register NSL
-  nsl_reg : process(CLK)
+  pr_nsl_reg : process(CLK)
   begin
     if rising_edge(CLK) then
       fsmI2c_r        <= fsmI2c_n;
@@ -443,7 +451,7 @@ i_sda_falling_edge : entity tich.edge_detector
         repeatedStart_r <= '0';
       end if;
     end if;
-  end process;
+  end process pr_nsl_reg;
 
   ----------------------------------------------------------------------------
   -- Timeouts and counters
@@ -455,7 +463,7 @@ i_sda_falling_edge : entity tich.edge_detector
     -- stuck-low/stalled-bus reporter — the reset-on-SCL-high semantic is correct
     -- (it does NOT need the slave's edge-reset inactivity watchdog). Was
     -- counting TIMESTAMP-bit edges → fired ~80x too eagerly (~317us not 25ms).
-    PR_TIMEOUT : process(CLK)
+    pr_timeout : process(CLK)
     begin
       if rising_edge(CLK) then
         sclLowTimeout_r <= '0';
@@ -471,9 +479,9 @@ i_sda_falling_edge : entity tich.edge_detector
           sclLowCnt_r     <= (others => '0');
         end if;
       end if;
-    end process;
+    end process pr_timeout;
 
-    PR_GLITCH : process(CLK)
+    pr_glitch : process(CLK)
     begin
       if rising_edge(CLK) then
         i2cGlitchError_r <= '0';
@@ -488,7 +496,7 @@ i_sda_falling_edge : entity tich.edge_detector
           end if;
         end if;
       end if;
-    end process;
+    end process pr_glitch;
 
     -- Mux Out — lifecycle frame (ENABLED/DISABLED) takes top priority so an
     -- enable/disable marker is never masked by a coincident decode frame
@@ -516,4 +524,4 @@ i_sda_falling_edge : entity tich.edge_detector
   I2C_MSG_VLD <= msgOutVld;
 
 
-end rtl;
+end architecture rtl;

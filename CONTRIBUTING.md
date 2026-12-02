@@ -55,7 +55,7 @@ Pull requests submitted without physical hardware execution evidence will not be
 We actively seek contributions in two primary areas:
 
 ### Additional FPGA SoC Board Ports
-Deepskopion is designed to be portable across FPGA vendors and SoC platforms. Supported today: Digilent Zybo Z7-20, Terasic DE25 and the Microchip PolarFire SoC Discovery Kit. We invite board targets for development platforms that engineers frequently use:
+Deepskopion is designed to be portable across FPGA vendors and SoC platforms. Targets today: the Digilent Zybo Z7-20 (supported), and the Terasic DE25 and the Microchip PolarFire SoC Discovery Kit (preview); the board table in [README.md](README.md#supported-boards) gives the measured status of each. We invite board targets for development platforms that engineers frequently use:
 * Efinix Ti60 with the Sapphire RISC-V SoC
 * AMD/Xilinx Zynq UltraScale+ MPSoC boards (e.g. Ultra96-V2, ZCU102/104, Kria KV260/KR260)
 * Further Microchip PolarFire SoC boards (e.g. Icicle Kit)
@@ -76,7 +76,7 @@ To propose a new protocol, open an issue using the [new protocol proposal templa
 ## 4. Development Workflow
 
 ### Tooling Prerequisites
-* **RouteRTL SDK**: `pip install routertl` (minimum version floor: `5.7.0`)
+* **RouteRTL SDK**: `pip install routertl` (minimum version floor: `5.8.0`)
 * **Vendor EDA Toolchains**:
   * AMD Vivado 2024.1 (Standard or Enterprise) for Xilinx targets
   * Intel Quartus Prime Pro 25.3 for Agilex-5 targets
@@ -84,7 +84,7 @@ To propose a new protocol, open an issue using the [new protocol proposal templa
 * **Python**: Python 3.11 to 3.14
 
 ### Working with Targets
-Targets define the hardware platform, datalogger instance mix, pin mapping, and tool options:
+Targets define the hardware platform, datalogger configuration, pin mapping, and tool options:
 ```bash
 # List available targets
 rr target list
@@ -112,7 +112,39 @@ A test suite that only passes is not proof of verification power. Every new test
 
 ---
 
-## 6. Code Style and Conventions
+## 6. Tests and the Public Export
+
+The public export leaves out every file with a DROP verdict in [`docs/REDISTRIBUTION.md`](docs/REDISTRIBUTION.md)
+(the rules of `tools/public_artifact_hygiene.py`), including the whole `bench/` directory. A test that ships in the
+export must still run there. A test that depends on a dropped file uses one of two mechanisms.
+
+| Case | Mechanism |
+|---|---|
+| Every test in the case has a bench subject (a bench target, a `bench/` path, a dropped CAN FD file) | The tests move to a `*_bench.py` sibling of the public test file, or the whole file is dropped. Each such file gets a DROP row in `tools/public_artifact_hygiene.py` and in `docs/REDISTRIBUTION.md`. |
+| A public test reads one dropped file as an input | `require(rel)` from `tools/tests/export_inputs.py`, called before the read; it returns the path. |
+| A public test judges something only the private tree has | `private_tree_only(rel)` from `tools/tests/export_inputs.py`. |
+
+`require` and `private_tree_only` skip the test only in the public export (a tree with no `bench/` directory), and
+only for a path the export drops. The skip reason names the path. In the private tree nothing is skipped, and a missing
+input fails in the test itself. `require` refuses a path the export keeps.
+
+Two guards in the private tree's test suite enforce this:
+
+- `tools/tests/test_bench_test_split_ds_p1_103.py`: every test in a dropped bench test file has a bench subject, and no
+  public test builds a `bench/` path or names a dropped VHDL entity.
+- `tools/tests/test_public_tests_read_no_dropped_input_ds_p1_136.py`: every dropped path a public test names reaches a
+  `require` or `private_tree_only` call in the same scope, or is listed in that guard with a reason.
+
+The export gate (`tools/export_github.py`) checks files, not tests: it prints `PUBLIC EXPORT GATE PASS` for a test
+that reads a dropped file with neither mechanism. The miss shows in two places:
+
+- the private tree's suite: the second guard fails with
+  `dropped paths named in public tests that reach no export_inputs.require()/private_tree_only() call and have no reason in names_a_dropped_path(): {'<test file>': ['<dropped path>']}`;
+- a test run in the public export: the test fails with `FileNotFoundError: [Errno 2] No such file or directory: '<export root>/<dropped path>'`.
+
+---
+
+## 7. Code Style and Conventions
 
 * **VHDL**: VHDL-2008 standard. Follow clean synthesis and simulation practices. Maintain synchronous resets and documented clock-domain crossings.
 * **Python**: Python 3.10+ typed syntax. Clean formatting, no trailing whitespace, and minimal external dependencies on on-board daemon code.

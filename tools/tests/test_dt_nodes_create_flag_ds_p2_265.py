@@ -27,6 +27,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 from target_files import all_target_files, with_bench  # noqa: E402  (DS-P1.103: products in targets/, the rest in bench/targets/)
 
 CREATE = (
+    "/reserved-memory",
+    "/reserved-memory/deepskopion-ring@10000000",
     "/axi/spi@e0006000/spidev@0",
     "/axi/ring_watermark@0",
     "/axi/ethernet@e000b000/mdio",

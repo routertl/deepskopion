@@ -55,8 +55,7 @@ add automatic initial-state readback on enable.
 | :------ | :---: | :---------- | :----- |
 | [31:27] |   5   | `device_id` | From `G_ED_DEV_ID` |
 | [26:24] |   3   | `type`      | `0b010` = Rising edge, `0b011` = Falling edge, `0b001` = Initial state |
-| [23:8]  |  16   | `timestamp` | 16-bit global 1µs |
-| [7:0]   |   8   | `extension` | Sub-µs counter (unchanged) |
+| [23:0]  |  24   | `timestamp` | Low 24 bits of the global `clk_sys` counter (10 ns per count at 100 MHz) |
 
 **Behavior changes**:
 

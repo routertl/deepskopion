@@ -3,7 +3,7 @@
 
 test_qspi_capture exercises the QUAD build (G_QSPI_PINS=6). This file runs the
 2-data-pin build (G_QSPI_PINS=4 → C_QSPI_DATA_PINS=2), which takes the OTHER
-payload-build branch (qspi_datalogger.vhd:339-341, the `else generate`):
+payload-build branch (qspi_datalogger.vhd:365-368, the `else generate`):
 
     payloadA = dev_id & "001" & TIMESTAMP[15:0] & IO0_byte   (type A = 001)
     payloadB = dev_id & "010" & TIMESTAMP[15:0] & IO1_byte   (type B = 010)

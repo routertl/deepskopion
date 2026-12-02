@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : i2c_slave
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-07-03
 -- Last update: 2025-07-03
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: i2c  slave
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -74,7 +76,7 @@ entity i2c_slave is
       --   [1]=sdaFallingEdge [0]=slaveDriving
       DBG2         : out std_logic_vector(7 downto 0) := (others => '0')
       );
-end i2c_slave;
+end entity i2c_slave;
 
 
 architecture rtl of i2c_slave is
@@ -117,14 +119,14 @@ architecture rtl of i2c_slave is
   --------------------------------------------------------------------------
   -- Types
   --------------------------------------------------------------------------
-  type t_fsmI2c is (I2C_DISABLED, I2C_WAIT_START, I2C_CAPTURE_ADDRESS, I2C_WAIT_ACK, I2C_CAPTURE_DATA, I2C_SEND_DATA, 
+  type t_fsm_i2c is (I2C_DISABLED, I2C_WAIT_START, I2C_CAPTURE_ADDRESS, I2C_WAIT_ACK, I2C_CAPTURE_DATA, I2C_SEND_DATA,
                    I2C_ASSERT_ACK, I2C_ADDRESS_ACK, I2C_WAIT_INTERNAL_DATA);
 
   --------------------------------------------------------------------------
   -- Signals
   --------------------------------------------------------------------------
-  signal fsmI2c_r       : t_fsmI2c := I2C_DISABLED;
-  signal fsmI2c_n       : t_fsmI2c;
+  signal fsmI2c_r       : t_fsm_i2c := I2C_DISABLED;
+  signal fsmI2c_n       : t_fsm_i2c;
   signal sclRisingEdge  : std_logic;
   signal sclFallingEdge : std_logic;
   signal sdaRisingEdge  : std_logic;
@@ -179,12 +181,8 @@ architecture rtl of i2c_slave is
   signal configEnableFe   : std_logic;
   signal i2cDevAddress    : std_logic_vector(C_I2C_ADDRESS_WIDTH - 1 downto 0); -- I2C device address
 
-  signal msgEvent_n       : std_logic_vector(C_I2C_DATA_WIDTH - 1 downto 0);
-  signal msgEvent_r       : std_logic_vector(C_I2C_DATA_WIDTH - 1 downto 0) := (others => '0');
   signal msgPayload_n     : std_logic_vector(C_I2C_DATA_WIDTH - 1 downto 0);
   signal msgPayload_r     : std_logic_vector(C_I2C_DATA_WIDTH - 1 downto 0) := (others => '0');
-  signal msgEventVld_n    : std_logic;
-  signal msgEventVld_r    : std_logic := '0';
   signal msgPayloadVld_n  : std_logic;
   signal msgPayloadVld_r  : std_logic := '0';
   signal sdaShiftReg_n    : std_logic_vector(C_SHIFT_REG_WIDTH-1 downto 0);
@@ -215,20 +213,15 @@ architecture rtl of i2c_slave is
   signal sclGlitchCnt_r   : unsigned(C_DEBOUNCE_TIME_CNT_WIDTH-1 downto 0) := (others => '0');
   signal sdaGlitchCnt_r   : unsigned(C_DEBOUNCE_TIME_CNT_WIDTH-1 downto 0) := (others => '0');
   --
-  signal msgOut           : std_logic_vector(C_I2C_DATA_WIDTH - 1 downto 0);
-  signal msgOutVld        : std_logic := '0';
   --
 
-  signal fifoInFull       : std_logic;
-  signal fifoInEmpty      : std_logic;
-  signal fifoInRdEn       : std_logic := '0';
 
   signal rdNewData_n      : std_logic;
   signal rdNewData_r      : std_logic := '0'; -- Read new data from the TX FIFO
   --
   signal errorIntFifo_n   : std_logic;
   signal errorIntFifo_r   : std_logic := '0'; -- FIFO didn't provide the data on time
-  
+
 
 begin
 
@@ -248,7 +241,7 @@ begin
   -- DS-T2.12: 2-FF synchronisers for the async SCL / SDA_I bus lines.
   -- Idle (released open-drain) is '1', so the chain resets to '1'. Edge
   -- detection and all bus sampling use the synchronised sclS / sdaS.
-  PR_BUS_SYNC : process(CLK)
+  pr_bus_sync : process(CLK)
   begin
     if rising_edge(CLK) then
       sclSync_r    <= sclSync_r(0) & SCL;
@@ -262,7 +255,7 @@ begin
         sclWasHigh2_r <= '1';
       end if;
     end if;
-  end process;
+  end process pr_bus_sync;
 
   sclS <= sclSync_r(1);
   sdaS <= sdaSync_r(1);
@@ -336,14 +329,12 @@ i_sda_falling_edge : entity tich.edge_detector
     stopCondition  <= '1' when sclStableHigh = '1' and sdaRisingEdge  = '1' and slaveDriving = '0' else '0';
 
 
-    nsl_fsm : process(all)
+    pr_nsl_fsm : process(all)
     begin
         -- Default
         fsmI2c_n        <= fsmI2c_r;
-        msgEventVld_n   <= '0';
         msgPayloadVld_n <= '0';
         msgPayload_n    <= msgPayload_r;
-        msgEvent_n      <= (others => '0');
         rwBit_n         <= rwBit_r;
         ack_n           <= ack_r;
         repeatedStart_n <= repeatedStart_r;
@@ -359,14 +350,12 @@ i_sda_falling_edge : entity tich.edge_detector
             sdaOut_n <= '1'; -- SDA is high when disabled
             if configEnable = '1' then
               fsmI2c_n       <= I2C_WAIT_START;
-              msgEventVld_n  <= '1';
-              msgEvent_n     <= C_I2C_EVENT_ENABLED;
             end if;
           when I2C_WAIT_START =>
             -- DS-T2.21 / Haz.61: a slave waiting for a START must NEVER drive
             -- SDA. Without this, a master that aborts mid-byte (no clean STOP)
             -- leaves sdaOut_r='0' from I2C_SEND_DATA/I2C_*_ACK; the free-running
-            -- 25 ms timeout (PR_TIMEOUT) kicks the FSM here, but the default
+            -- 25 ms timeout (pr_timeout) kicks the FSM here, but the default
             -- `sdaOut_n <= sdaOut_r` HOLDS SDA low — so SDA stays pulled low, the
             -- master can never re-issue a START (START needs SDA to FALL while
             -- SCL high, impossible when SDA is already low), no SCL edges arrive,
@@ -378,8 +367,6 @@ i_sda_falling_edge : entity tich.edge_detector
             if startCondition = '1' then
               -- START condition detected
               fsmI2c_n        <= I2C_CAPTURE_ADDRESS;
-              msgEventVld_n   <= '1';
-              msgEvent_n      <= C_I2C_EVENT_START;
               repeatedStart_n <= '1';
             end if;
           when I2C_CAPTURE_ADDRESS =>
@@ -457,7 +444,7 @@ i_sda_falling_edge : entity tich.edge_detector
             if I2C_RX_RDY = '1' then
               -- The master is ready to read the data, so we can send it
               msgPayloadVld_n <= '0';
-            end if;            
+            end if;
           when I2C_WAIT_INTERNAL_DATA =>
             if I2C_TX_VLD = '1' then
               fsmI2c_n      <= I2C_SEND_DATA;
@@ -466,9 +453,7 @@ i_sda_falling_edge : entity tich.edge_detector
             if sclFallingEdge = '1' then
               sdaOut_n       <= '1'; -- Release SDA
               errorIntFifo_n <= '1'; -- FIFO didn't provide the data on time
-              msgEventVld_n  <= '1';
-              msgEvent_n     <= C_I2C_EVENT_SLAVE_FIFO_ERROR;
-            end if;            
+            end if;
           when I2C_SEND_DATA =>
             -- DS-T2.6: drive on falling edge, hold through the whole high phase,
             -- only release on the NEXT falling edge after cntSamples = 8.
@@ -489,46 +474,33 @@ i_sda_falling_edge : entity tich.edge_detector
               cntSamples_n  <= cntSamples_r + 1;
             end if;
             -- TODO: Would this be chepaer sharing an elseif branching than parallel cases?
+          when others =>
+            null;
         end case;
         -- non-sequential events
         -- Repeated START condition detected
         if configEnable = '1' then
           if startCondition = '1' and repeatedStart_r = '1' then
             fsmI2c_n        <= I2C_CAPTURE_ADDRESS;
-            msgEventVld_n   <= '1';
-            msgEvent_n      <= C_I2C_EVENT_REPEATED_START;
             cntSamples_n    <= (others => '0'); -- Reset the sample counter
-            if ack_r = '1' then
-              -- repeated START after NACK
-              msgEvent_n      <= C_I2C_EVENT_REP_START_ERROR;
-            end if;
           end if;
           if stopCondition = '1' then
             -- STOP condition detected
             fsmI2c_n        <= I2C_WAIT_START;
-            msgEventVld_n   <= '1';
-            msgEvent_n      <= C_I2C_EVENT_STOP;
-            if cntSamples_r /= 0 then -- This should be 0 after the ACK/NACK
-              msgEvent_n      <= C_I2C_EVENT_STOP_ERROR;
-            end if;
           end if;
           -- Timing error conditions
           if sclLowTimeout_r = '1' then
             -- SCL stuck low
             fsmI2c_n        <= I2C_WAIT_START;
-            msgEventVld_n   <= '1';
-            msgEvent_n      <= C_I2C_EVENT_STRETCH_ERROR;
           end if;
           -- Glitches are errors.
-          -- DS-T2.12 (primary mode): a glitch still raises the event, but is
+          -- DS-T2.12 (primary mode): a glitch is
           -- NON-FATAL while a transfer is in progress — aborting an
           -- in-flight byte on a single debounce-window hit destroyed the read
           -- on the async bus. Only force the FSM back to WAIT_START when idle
-          -- (waiting for a START). The debounce is now per-line (PR_GLITCH),
+          -- (waiting for a START). The debounce is now per-line (pr_glitch),
           -- so this fires only on a true same-line double-edge.
           if i2cGlitchError_r = '1' then
-            msgEventVld_n   <= '1';
-            msgEvent_n      <= C_I2C_EVENT_GLITCH_ERROR;
             if fsmI2c_r = I2C_WAIT_START then
               fsmI2c_n      <= I2C_WAIT_START;
             end if;
@@ -536,10 +508,8 @@ i_sda_falling_edge : entity tich.edge_detector
         elsif configEnableFe = '1' then -- disabled is an asynchronous event
           -- If the I2C slave is disabled, we reset the FSM
           fsmI2c_n        <= I2C_DISABLED;
-          msgEventVld_n   <= '1';
-          msgEvent_n      <= C_I2C_EVENT_DISABLED;
         end if;
-    end process;
+    end process pr_nsl_fsm;
 
 
   i_config_enable_falling_edge : entity tich.edge_detector
@@ -551,17 +521,15 @@ i_sda_falling_edge : entity tich.edge_detector
     CE  => '1',
     D   => configEnable,
     Q   => configEnableFe
-    );    
+    );
 
 
     -- Register NSL
-  nsl_reg : process(CLK)
+  pr_nsl_reg : process(CLK)
   begin
     if rising_edge(CLK) then
       fsmI2c_r        <= fsmI2c_n;
-      msgEventVld_r   <= msgEventVld_n;
       msgPayloadVld_r <= msgPayloadVld_n;
-      msgEvent_r      <= msgEvent_n;
       msgPayload_r    <= msgPayload_n;
       sdaShiftReg_r   <= sdaShiftReg_n;
       cntSamples_r    <= cntSamples_n;
@@ -575,12 +543,11 @@ i_sda_falling_edge : entity tich.edge_detector
       -- Reset
       if RST = '1' then
         fsmI2c_r     <= I2C_DISABLED;
-        msgEventVld_r   <= '0';
         msgPayloadVld_r <= '0';
-        sdaOut_r        <= '1'; -- Default 
+        sdaOut_r        <= '1'; -- Default
       end if;
     end if;
-  end process;
+  end process pr_nsl_reg;
 
   ----------------------------------------------------------------------------
   -- Timeouts and counters
@@ -598,7 +565,7 @@ i_sda_falling_edge : entity tich.edge_detector
   -- free-ran off a TIMESTAMP bit, ungated and never reset, firing ~every 317 us
   -- regardless of SCL and aborting ~35% of reads mid-SEND_DATA — the DS-T2.34
   -- root cause; gating on SCL-low alone would have re-wedged the SCL-HIGH case.)
-    PR_TIMEOUT : process(CLK)
+    pr_timeout : process(CLK)
     begin
       if rising_edge(CLK) then
         sclLowTimeout_r <= '0';
@@ -614,7 +581,7 @@ i_sda_falling_edge : entity tich.edge_detector
           sclLowCnt_r     <= (others => '0');
         end if;
       end if;
-    end process;
+    end process pr_timeout;
 
     -- DS-T2.12 (primary mode): de-conflated, per-line glitch debounce.
     -- Previously a single counter was zeroed by an SCL-rise OR an SDA-rise
@@ -625,7 +592,7 @@ i_sda_falling_edge : entity tich.edge_detector
     -- the FSM mid-read. A real glitch is two edges on the SAME line in quick
     -- succession; debounce each line independently so cross-line proximity is
     -- no longer mistaken for one. Operates on the SYNCHRONISED edges.
-    PR_GLITCH : process(CLK)
+    pr_glitch : process(CLK)
     begin
       if rising_edge(CLK) then
         i2cGlitchError_r <= '0';
@@ -650,7 +617,7 @@ i_sda_falling_edge : entity tich.edge_detector
           end if;
         end if;
       end if;
-    end process;
+    end process pr_glitch;
 
   ----------------------------------------------------------------------------
   -- Outputs
@@ -670,7 +637,7 @@ i_sda_falling_edge : entity tich.edge_detector
   -- Lets the JTAG capture line up the slave's bit counter + detected SCL edges
   -- + release point (sdaOut_r) against the real bus SCL/SDA, to localise the
   -- premature-SDA-release / SCL-miscount that fails ~27% of multi-byte reads.
-  DBG <= std_logic_vector(to_unsigned(t_fsmI2c'pos(fsmI2c_r), 4))   -- [19:16] FSM state
+  DBG <= std_logic_vector(to_unsigned(t_fsm_i2c'pos(fsmI2c_r), 4))   -- [19:16] FSM state
        & std_logic_vector(resize(cntSamples_r, 4))                  -- [15:12] bit counter
        & std_logic_vector(resize(sclGlitchCnt_r, 2))                -- [11:10] SCL glitch cnt
        & std_logic_vector(resize(sdaGlitchCnt_r, 2))                -- [9:8]   SDA glitch cnt
@@ -685,4 +652,4 @@ i_sda_falling_edge : entity tich.edge_detector
   DBG2 <= stopCondition & startCondition & sclLowTimeout_r & i2cGlitchError_r
         & sclStableHigh & sdaRisingEdge & sdaFallingEdge & slaveDriving;
 
-end rtl;
+end architecture rtl;

@@ -34,6 +34,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM, build_fd_frame   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 NUM_TQ = 16
@@ -122,6 +123,7 @@ def _diff(got, exp):
 
 
 @cocotb.test()
+@requires("CAN-REQ-12", "CAN-REQ-17")
 async def fd_standard_full_chain(dut):
     """Standard FD, DLC=2 (CRC-17), through real bit-timing/de-stuff/FSM."""
     await setup(dut)
@@ -142,6 +144,7 @@ async def fd_standard_full_chain(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-12", "CAN-REQ-15", "CAN-REQ-17")
 async def fd_extended_full_chain(dut):
     """Extended (29-bit) FD, DLC=3, ESI=1 — FDF fork at S_R1 path through the chain."""
     await setup(dut)
@@ -163,6 +166,7 @@ async def fd_extended_full_chain(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-17")
 async def fd_adjacency_full_chain(dut):
     """ADVERSARIAL: data byte 0x1F ends in 5 ones, so the dynamic region ends on a
     stuff condition right at the data->stuff-count boundary. ISO 11898-1:2015 10.5:
@@ -189,6 +193,50 @@ async def fd_adjacency_full_chain(dut):
     assert win == exp, _diff(win, exp)
     assert (T_DATA, 0x1F) in win, "the adjacency data byte was lost/corrupted"
     dut._log.info("PASS fd_adjacency_full_chain — single fixed stuff at the boundary, sc 1, CRC 0x1008D")
+
+
+@cocotb.test()
+@requires("CAN-REQ-21")
+async def fd_recessive_rrs_is_not_a_remote_frame(dut):
+    """CAN-REQ-21 (ISO 11898-1:2015: RRS replaces RTR in FD; FD has no remote frames).
+
+    The RRS bit sits where a classic frame carries RTR. A receiver accepts RRS at
+    either level, so an FD frame with a recessive RRS must still decode as an FD DATA
+    frame: one fd_control, then every data byte its DLC gives, and never a classic
+    control message (which is where RTR=1 would show). Standard and extended frames
+    take different FSM paths to the RRS bit (S_RTRSRR, S_EXTRTR), so both are driven.
+    Positive control: each frame is first driven with RRS dominant and must decode
+    byte-exact, so the recessive case runs on a live chain.
+    """
+    await setup(dut)
+    got = []
+    start_collector(dut, got)
+    bfm = CanBusBFM(dut.CAN_PINS, dut.CLK, prescaler=PRESCALER)
+    await bfm.idle(bits=4)
+    cases = [  # (ide, can_id, base_id, ext_id, data)
+        (False, 0x123, 0x123, 0, [0xAB, 0xCD]),
+        (True, 0x12345678, 0x48D, 0x05678, [0x11, 0x22, 0x33]),
+    ]
+    for ide, cid, base_id, ext_id, data in cases:
+        for rrs in (0, 1):
+            got.clear()
+            meta = await build_fd_frame_and_send(bfm, can_id=cid, data=data, ide=ide,
+                                                 brs=0, esi=0, stuff_count=0, rrs=rrs)
+            await ClockCycles(dut.CLK, 20 * BIT_TIME)
+            seq = [(mtype(m), payload(m)) for m in got]
+            assert not any(t == T_CTRL for t, _ in seq), (
+                f"FD frame (ide={ide}, RRS={rrs}) produced a classic control message "
+                f"(the RTR carrier): {[(t, hex(p)) for t, p in seq]}")
+            assert [p for t, p in seq if t == T_DATA] == data, (
+                f"FD frame (ide={ide}, RRS={rrs}) lost its data bytes, as a remote frame "
+                f"would: {[(t, hex(p)) for t, p in seq]}")
+            win = frame_window(got)
+            exp = expect_fd(1 if ide else 0, base_id, ext_id, 0, 0, len(data), data,
+                            stuffcnt_gray=0, parity_ok=True,
+                            crc=meta["crc"], crc_w=meta["crc_w"])
+            assert win == exp, _diff(win, exp)
+    dut._log.info("PASS fd_recessive_rrs_is_not_a_remote_frame — std and ext FD frames "
+                  "decode as data frames with RRS dominant and recessive")
 
 
 async def build_fd_frame_and_send(bfm, **kw):

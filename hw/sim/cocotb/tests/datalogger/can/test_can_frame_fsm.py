@@ -8,7 +8,6 @@ emitted 32-bit zs_msg stream BYTE-EXACT against hard-coded expected frames
 (ROUTERTL-002) — the FSM never gets to "decide" what's correct.
 
 Covers:
-  CAN-REQ-2  lifecycle (enabled event on the enable edge)
   CAN-REQ-3  standard data frame, end-to-end, byte-exact
   CAN-REQ-4  extended (29-bit) data frame → control(IDE=1) + 4 id bytes
   CAN-REQ-6  remote frame (RTR=1) → control(RTR=1), NO data_payload messages
@@ -16,7 +15,8 @@ Covers:
              input disagrees with the captured wire CRC (the compare logic; the
              CRC-15 *math* is proven in test_can_crc15, and the real engine wired
              to the real window is proven end-to-end in test_can_datalogger)
-  CAN-REQ-9  ack_observed on a dominant ACK slot
+The expected lists also hold the enable event and ack_observed; CAN-REQ-2's disable half and
+CAN-REQ-9's ack_error half are not checked here (the ack_error half is in test_can_datalogger).
 
 NOTE on CRC_COMPUTED: this unit isolates the frame walk + the crc_error COMPARE.
 can_crc15 is a sibling block wired in the top, so here we drive CRC_COMPUTED
@@ -34,6 +34,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DS_ROOT = Path(__file__).resolve().parents[6]   # deepskopion/
 RTL = DS_ROOT / "hw" / "rtl"
@@ -139,6 +140,7 @@ async def run_frame(dut, ds_stream, crc_computed=0):
 #   control  = IDE0 RTR0 00 DLC0010 = 0x02
 #   crc byte0= CRC[14:7]=0xAA ; byte1 = CRC[6:0]<<1 = 0xAA
 @cocotb.test()
+@requires("CAN-REQ-3")
 async def standard_frame_byte_exact(dut):
     await reset(dut)
     ds = (
@@ -166,6 +168,7 @@ async def standard_frame_byte_exact(dut):
 #   control = IDE1 RTR0 00 DLC0001 = 0x81
 #   crc byte0 = 0x1234[14:7]=0x24 ; byte1 = 0x1234[6:0]<<1 = 0x68
 @cocotb.test()
+@requires("CAN-REQ-4")
 async def extended_frame_byte_exact(dut):
     await reset(dut)
     base, ext = (0x12345678 >> 18) & 0x7FF, 0x12345678 & 0x3FFFF
@@ -194,6 +197,7 @@ async def extended_frame_byte_exact(dut):
 #   id bytes = 0x07, 0xA0 ; control = IDE0 RTR1 00 DLC0010 = 0x42
 #   crc byte0 = 0x0F0F[14:7]=0x1E ; byte1 = 0x0F0F[6:0]<<1 = 0x1E
 @cocotb.test()
+@requires("CAN-REQ-6")
 async def remote_frame_no_data(dut):
     await reset(dut)
     ds = (
@@ -220,6 +224,7 @@ async def remote_frame_no_data(dut):
 # (0x42) right after the 2 crc_payload bytes. The good-CRC twin (above) proves
 # the verdict does NOT fire on a match — together they pin the compare both ways.
 @cocotb.test()
+@requires("CAN-REQ-7")
 async def corrupted_crc_raises_crc_error(dut):
     await reset(dut)
     ds = (

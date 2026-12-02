@@ -10,6 +10,7 @@ xdist group and switches -n runs to ``--dist loadgroup``.
 """
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -21,7 +22,13 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import conftest as C  # noqa: E402
+# This directory's conftest.py, by path. A bare `import conftest` returns whichever
+# conftest pytest loaded last in the session: with tools/datalogger-builder/tests in
+# the same run (tools/ci/run_desk_tests.sh), that is the builder's, which has none of
+# the functions below.
+_SPEC = importlib.util.spec_from_file_location("tools_tests_conftest", HERE / "conftest.py")
+C = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(C)
 
 #: The modules whose tests failed only under xdist on 2026-11-06.
 MEASURED_RACERS = {

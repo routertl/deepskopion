@@ -4,7 +4,7 @@
 Facts verified against `f5195e2f` on 2026-10-20.
 
 <!-- rr:fdd:generated:begin -->
-<!-- rr:fdd:inputs sha256:a4755bfebc135d40 -->
+<!-- rr:fdd:inputs sha256:2ef307f69251bf0d -->
 <!-- rr:fdd:projection v3 -->
 > Machine-owned block — scaffolded by `rr fdd init`, refreshed by
 > `rr fdd generate`. Do not edit inside the markers;
@@ -15,7 +15,7 @@ Facts verified against `f5195e2f` on 2026-10-20.
 
 ## Canonical References
 
-- **Requirements** — `requirements.yml`: DS-SYS-PORT-001 (negative), DS-SYS-CLK-001 (behavioral), DS-SYS-DDR-001 (behavioral), DS-SYS-REG-001 (behavioral)
+- **Requirements** — `requirements.yml`: DS-SYS-PORT-001 (negative), DS-SYS-CLK-001 (behavioral), DS-SYS-DDR-001 (behavioral), DS-SYS-REG-001 (behavioral), REGBANK-SEAM-REQ-1 (behavioral), REGBANK-SEAM-REQ-2 (behavioral), REGBANK-SEAM-REQ-3 (behavioral), REGBANK-SEAM-REQ-4 (behavioral), … (+4 more — see the Requirements table below)
 - **Interfaces** — `requirements.yml` port_contract:
   - `canfd0_apb` — apb slave
   - `canfd1_apb` — apb slave
@@ -36,6 +36,14 @@ Facts verified against `f5195e2f` on 2026-10-20.
 | DS-SYS-CLK-001 | behavioral | Every clock-scaled generic of a datalogger-path instance in deepskopion_core is driven from G_SYS_CLK_HZ, never a literal, and G_SYS_CLK_HZ equals the clk_sys frequency of each target top. |
 | DS-SYS-DDR-001 | behavioral | deepskopion_core passes G_DDR_BASE_ADDR to the DDR stream writer as a full 32-bit vector, so a ring base at or above 0x80000000 (0xA0000000 on DE25 and PolarFire SoC) elaborates without integer conversion. |
 | DS-SYS-REG-001 | behavioral | The constant registers of project_regbank.yml match their sources: REGBANK_VERSION equals the packed regbank version, CONTRACT_ABI_VER equals the core constant, and RING_BYTES equals 2**G_DDR_WIN_WIDTH with G_DDR_WIN_WIDTH = 28 in every target top. |
+| REGBANK-SEAM-REQ-1 | behavioral | An AXI-Lite write to I2C_INJ_DATAIN through the system regbank raises `OBS_I2C_INJ_DATAIN_VLD` once and pushes one byte into the I2C injector TX FIFO: after the CONTROL enable and four writes (DE, AD, BE, EF), I2C_INJ_STATUS reads the FIFO not empty with count 4. |
+| REGBANK-SEAM-REQ-2 | behavioral | Writing I2C_INJ_CONTROL with the self-clearing FIFO-reset bit drains a populated I2C injector FIFO: STATUS then reads the FIFO empty with count 0. |
+| REGBANK-SEAM-REQ-3 | behavioral | A FIFO reset through I2C_INJ_CONTROL followed back to back by four DATAIN writes keeps all four bytes: STATUS reads count 4, none dropped while the FIFO leaves reset. |
+| REGBANK-SEAM-REQ-4 | behavioral | The regbank AXI-Lite slave accepts exactly one AR handshake per read while the master holds ARVALID across an unacknowledged RVALID, so the read address is latched once and the returned data belongs to it. |
+| REGBANK-SPI-SEAM-REQ-1 | behavioral | An AXI-Lite write to the SPI injector DATAIN slot through the system regbank raises `OBS_SPI_INJ_DATAIN_VLD` once and pushes one byte into the SPI injector TX FIFO; four writes give FIFO count 4. |
+| REGBANK-SPI-SEAM-REQ-2 | behavioral | The self-clearing CONTROL[9] FIFO reset written through the regbank drains a populated SPI injector FIFO to count 0. |
+| REGBANK-SPI-SEAM-REQ-3 | behavioral | A CONTROL[9] FIFO reset followed back to back by four DATAIN writes through the regbank keeps all four bytes in the SPI injector FIFO (count 4). |
+| DS-REQ-MAXFREQ | behavioral | Edges on an enabled EDGE pin of datalogger_gather make the maxfreq_event_bank emit one EVT_EDGE_MAXFREQ frame (msg_type 0x0602) naming that channel with the latched minimum interval, byte-exact to sw.stream.zs_msg.pack_edge_maxfreq and decoded by the daemon as edge_maxfreq with the matching frequency; a host re-arm (CONFIG[2] rising edge) clears the latch and the bank emits the all-ones sentinel frame (decoded frequency None). |
 
 ## Register Map
 
@@ -148,9 +156,9 @@ processor, the clocks, the reset, the CSR bus and the DDR port.
 | `de25_datalogger` (default in `project.yml`) | DE25-Standard, A5ED013BB32AE4SCS | `deepskopion_de25_top` | Agilex 5 HPS |
 | `pfsoc_datalogger` | PolarFire SoC Discovery, MPFS095T-1FCSG325E | `deepskopion_pfsoc_top` | PolarFire SoC MSS |
 
-The datalogger mix of a target is a YAML file (`tools/datalogger-builder/config/`), named by the target's
-`system_config`. Other mixes build from a clone of the board's target; README.md, "Choosing a Datalogger
-Mix", lists the named mixes and the procedure. Targets outside the shipped products (fixtures, bring-up and
+The datalogger configuration of a target is a YAML file (`tools/datalogger-builder/config/`), named by the target's
+`system_config`. Other configurations build from a clone of the board's target; [Data logger
+configuration](docs/getting_started/datalogger_mix.md) lists the configurations that ship and the procedure. Targets outside the shipped products (fixtures, bring-up and
 CTU CAN FD bench targets) are not part of this distribution.
 
 ## Theory of Operation
@@ -171,7 +179,7 @@ All stages up to the DDR stream FIFO run on `clk_sys`.
 | 8 | `zs_msg_framer` | Emits a 5-word header and up to 32 payload words, 32 bits per cycle | `IN_VALID` / `IN_READY` (1-deep skid), `OUT_VALID` / `OUT_READY` |
 | 9 | `rr.ddr_stream_axi` or `rr.ddr_stream_fic` | Skid buffer, async width-converting FIFO, AXI4 burst writer into the ring | AXI4 write channels |
 
-The datalogger mix of stages 2 to 5 is generated per target from the
+The data loggers of stages 2 to 5 are generated per target from the
 datalogger configuration (`hw/rtl/pkg/datalogger_config_pkg.vhd`,
 `datalogger_gather.vhd`). The DDR backend is selected by `G_DDR_BACKEND`:
 `axi` (Zybo, DE25) or `fic` (PolarFire SoC). The read plane of the DDR stream
@@ -377,7 +385,7 @@ in addition stays queued and is returned by the next transaction
 | Ring word width | kernel argument `ds_ring_word_bytes=` (the top's `G_DDR_DATA_WIDTH` / 8: Zybo 16, DE25 32, PolarFire SoC 8), passed as `--ring-word-bytes`; the daemon consumes the PL's zero-pad flush words to the word boundary as pad (`docs/software/data_plane/message_formats/common_header.md` §5) |
 | Ring access | `/dev/mem`, read only, new mapping per read (`sw/stream/ddr_mmap.py`) |
 | Ring location | read from RING_BASE_LOW/HIGH and RING_BYTES |
-| Ring reservation | `reserved-memory` no-map node at 0xA0000000 (DE25, PolarFire SoC) |
+| Ring reservation | `reserved-memory` no-map node covering the ring: 0x10000000, 256 MiB (Zybo); 0xA0000000, 256 MiB (DE25, PolarFire SoC); declared in each target's `linux.dt_nodes` |
 | Watermark interrupt | `uio_pdrv_genirq` node `ring_watermark` / `ring-watermark`; `--drain-mode auto` uses it when the UIO device exists, otherwise polls |
 | Edge decode | runs of EDGE_BATCH frames are walked, cut into EDGE_EVENTS frames and packed in C (`sw/stream/native`, `libds_edge_drain.so`); the DE25, Zynq-7000 and PolarFire SoC images install it at `/usr/local/lib/deepskopion/` (`tools/de25_linux_image.py`, `tools/native_edge_lib.py`); `--native-edge-drain auto` uses it when found, otherwise the Python walk; the start line names the path |
 | Kernel driver | none of this project; CTU CAN-FD and `xilinx_can` are mainline drivers |
@@ -411,8 +419,6 @@ responders) carry their own `requirements.yml`.
 - Zybo CSR base: `hw/bd/deepskopion_bd.tcl` and `sw/stream/regbank.py` use
   0x40000000; `sw/linux/system_memory_map.yml` states 0x43C00000 with a
   64 KiB span.
-- Zybo ring reservation: no `reserved-memory` node or `mem=` argument for the
-  0x10000000 ring was found in `targets/zybo_datalogger.yml`.
 - DE25 watermark interrupt: the device tree declares `interrupts = <0 17 4>`,
   but `irq_o` of the core has no sink in `deepskopion_de25_top` (the HPS
   subsystem exports no f2h interrupt).
@@ -427,7 +433,7 @@ responders) carry their own `requirements.yml`.
   MSS handoff.
 - KV260: no target, top or constraint exists for a Kria KV260 in this
   repository.
-- The datalogger mix in the checked-in `datalogger_config_pkg.vhd` (EDGE 4,
+- The datalogger configuration in the checked-in `datalogger_config_pkg.vhd` (EDGE 4,
   I2C 2, UART 2, SPI 1, JTAG 1) is not tied to a named target.
 - `docs/SYSTEM_OVERVIEW.md` describes AXI DMA, separate burst and stream FIFOs
   and DMA descriptors; the RTL writes one ring through `rr_ddr_stream`.

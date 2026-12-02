@@ -73,5 +73,5 @@ def test_a_missing_gif_provenance_or_can_fd_row_is_reported():
     assert "the README has no 'Live capture' section" in _problems(renamed, gif)
     no_can_fd = text.replace("* CAN\n* CAN FD\n", "* CAN\n")
     assert "Supported Protocols does not list CAN FD" in _problems(no_can_fd, gif)
-    leaked = text.replace("they arrive.\n", "they arrive from 198.51.100.7.\n", 1)
+    leaked = text.replace("decoded live.\n", "decoded live from 198.51.100.7.\n", 1)
     assert "the Live capture section carries a host path or an address" in _problems(leaked, gif)

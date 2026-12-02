@@ -21,8 +21,17 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from target_files import all_target_files, target_file  # noqa: E402  (DS-P1.103: products in targets/, the rest in bench/targets/)
+from target_files import BENCH_DIR, all_target_files, target_file  # noqa: E402  (DS-P1.103: products in targets/, the rest in bench/targets/)
+from export_inputs import require  # noqa: E402  (DS-P1.136)
 SUFFIX = ".routertl.lock"
+
+
+def _require_exempted_targets() -> None:
+    """DS-P1.136: an exemption for a bench target is judged only where its bench target file exists; the public
+    export drops the bench tree, so there the test skips naming that file."""
+    for e in _exemptions():
+        if not (ROOT / "targets" / f"{e['target']}.yml").is_file():
+            require((BENCH_DIR / f"{e['target']}.yml").as_posix())
 
 
 def _exemptions() -> list[dict]:
@@ -41,11 +50,14 @@ def test_every_target_has_a_tracked_lock_or_an_exemption():
     locked = {Path(p).name[: -len(SUFFIX)] for p in _tracked(f"targets/*{SUFFIX}")}
     exempt = {e["target"] for e in _exemptions()}
     assert not (locked & exempt), f"exempted targets that have a tracked lock: {sorted(locked & exempt)}"
-    assert targets - locked == exempt, (
-        f"targets with no tracked lock and no exemption: {sorted(targets - locked - exempt)}; "
-        f"exemptions for unknown targets: {sorted(exempt - targets)}")
+    # DS-P1.136: `targets - locked == exempt` is checked as its two halves (equal to it, given the line above), so the
+    # public export, which drops the bench target an exemption names, still judges every shipped target's lock.
+    assert targets - locked <= exempt, (
+        f"targets with no tracked lock and no exemption: {sorted(targets - locked - exempt)}")
     assert locked <= targets, f"locks with no target file: {sorted(locked - targets)}"
     assert not _tracked("routertl.lock"), "a root routertl.lock is tracked (pre-5.5.0 layout)"
+    _require_exempted_targets()
+    assert exempt <= targets, f"exemptions for unknown targets: {sorted(exempt - targets)}"
 
 
 def test_each_exemption_names_rrs_refusal_and_a_routertl_ticket():
@@ -63,6 +75,7 @@ def _top(target: str) -> str:
 
 
 def test_an_exempted_target_still_has_no_lock_covering_its_top(tmp_path):
+    _require_exempted_targets()
     rr = shutil.which("rr")
     assert rr, "rr is not on PATH: the exemption cannot be re-judged"
     for e in _exemptions():

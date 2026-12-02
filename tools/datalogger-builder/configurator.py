@@ -90,7 +90,7 @@ PROTOCOLS: Dict[str, ProtocolMeta] = {
         signals=["LINE"],
         pins_per_instance=1,
         dma_bw_mb=100,
-        xilinx_luts=128,  # Calibrated from hw/rtl/datalogger/nonstd/edge_datalogger/EDGE_DATALOGGER_V2_FDD.md:869
+        xilinx_luts=128,  # Per-instance estimate (~128 LUTs, ~138 FFs) from EDGE_DATALOGGER_V2_FDD.md:869 at f5b69d0d; that table is no longer in nonstd/edge_datalogger/FDD.md
         xilinx_ffs=138,
         xilinx_bram_tiles=0.5,  # 1 RAMB18
         altera_alms=130,
@@ -164,7 +164,7 @@ PROTOCOLS: Dict[str, ProtocolMeta] = {
         signals=["TX"],
         pins_per_instance=1,
         dma_bw_mb=5,
-        xilinx_luts=983,  # In-tree silicon measurement from hw/rtl/datalogger/uart/UART_DATALOGGER_FEATURES.md:668
+        xilinx_luts=983,  # measured on the uart_datalogger alone
         xilinx_ffs=885,   # Vivado 2024.1 synthesis: 983 LUT, 885 FF, 4 RAMB36 tiles
         xilinx_bram_tiles=4.0,
         altera_alms=940,
@@ -282,7 +282,7 @@ BOARDS: Dict[str, BoardProfile] = {
         base_logic=22504,
         base_ff=33691,
         base_bram=33.0,
-        calibration_provenance="Calibrated from in-tree silicon scoping (hw/rtl/datalogger/can/STEP7_SILICON_SCOPING.md: base design 22,504 LUT / 33,691 FF / 33 BRAM)",
+        calibration_provenance="Calibrated from a Zybo Z7-20 build: base design 22,504 LUT / 33,691 FF / 33 BRAM",
     ),
     "zybo-z7-20": BoardProfile(
         board_id="zybo-z7-20",

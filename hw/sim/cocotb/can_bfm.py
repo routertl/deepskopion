@@ -150,7 +150,7 @@ def _drop_trailing_stuff(dyn, dyn_stuffed):
 
 
 def build_fd_frame(can_id, data, ide=False, brs=0, esi=0, dlc=None,
-                   stuff_count=0, force_crc=None, ack=0, ctu_trailing_stuff=True):
+                   stuff_count=0, force_crc=None, ack=0, ctu_trailing_stuff=True, *, rrs=0):
     """Build a CAN-FD frame's on-wire bit list + metadata (NOMINAL rate only — a
     BRS=1 dual-rate drive needs the data phase at the fast bit time and is a
     silicon-stimulus concern, DS-P3.15; here BRS is captured/decoded but the wire
@@ -159,6 +159,11 @@ def build_fd_frame(can_id, data, ide=False, brs=0, esi=0, dlc=None,
     Field order (de-stuffed): SOF, ID, RRS, IDE, FDF=1, res=0, BRS, ESI, FD-DLC,
     data, stuff-count(gray+even-parity), CRC-17/21. Dynamic stuffing covers
     SOF..end-of-data; FIXED stuffing covers stuff-count + CRC.
+
+    `rrs` is the RRS bit (the classic RTR position). ISO 11898-1:2015 has it sent
+    dominant (the default, 0) and lets a receiver accept either level, so rrs=1
+    drives the recessive case a receiver must still decode as an FD data frame
+    (CAN-REQ-21).
 
     `force_crc` puts an explicit value on the wire. The FD CRC coverage (which
     stuffed bits feed the engine + the leading-1 preset) is NOT yet anchored
@@ -176,10 +181,10 @@ def build_fd_frame(can_id, data, ide=False, brs=0, esi=0, dlc=None,
     # dynamic region: SOF .. end-of-data
     dyn = [0]                                            # SOF (dominant)
     if not ide:
-        dyn += bits_msb(can_id, 11) + [0, 0, 1]         # RRS=0, IDE=0, FDF=1
+        dyn += bits_msb(can_id, 11) + [rrs, 0, 1]       # RRS, IDE=0, FDF=1
     else:
         dyn += (bits_msb((can_id >> 18) & 0x7FF, 11) + [1, 1]      # base, SRR=1, IDE=1
-                + bits_msb(can_id & 0x3FFFF, 18) + [0, 1])         # extID, RRS=0, FDF=1
+                + bits_msb(can_id & 0x3FFFF, 18) + [rrs, 1])       # extID, RRS, FDF=1
     dyn += [0, brs, esi]                                 # res=0, BRS, ESI
     dyn += bits_msb(dlc, 4)
     for byte in data[:n_data]:

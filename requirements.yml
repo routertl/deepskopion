@@ -128,18 +128,42 @@ functional_contract:
       deepskopion_core must not reference a vendor primitive library (unisim,
       altera, intel), a vendor FIFO, the Vivado block design, or a vendor REA
       wrapper; vendor logic lives only in the target tops.
+    # DS-P2.399 (MC ruling 2026-11-27): gate evidence from the two pytest witnesses; stale on any RTL change until
+    # `rr sim evidence-run . --req DS-SYS-PORT-001` is re-run (refresh step: see the follow-up ticket).
+    evidence:
+      kind: gate
+      command: >-
+        python3 -m pytest -q -p no:cacheprovider tools/tests/test_de25_shell_contract.py
+        tools/tests/test_portable_fifo_contract.py
+        -k "test_portable_core_has_no_vendor_dependency or test_portable_core_has_no_vendor_fifo_or_primitive_dependency"
+      receipt: docs/evidence/requirements/DS-SYS-PORT-001.receipt.json
+      top: deepskopion_core
   - id: DS-SYS-CLK-001
     kind: behavioral
     desc: >-
       Every clock-scaled generic of a datalogger-path instance in
       deepskopion_core is driven from G_SYS_CLK_HZ, never a literal, and
       G_SYS_CLK_HZ equals the clk_sys frequency of each target top.
+    # DS-P2.399 (MC ruling 2026-11-27): proven by the pytest witness as gate evidence. The receipt is credited only
+    # while its sha matches the live design closure of deepskopion_core plus the witness file, so an RTL change makes
+    # it stale until `rr sim evidence-run . --req DS-SYS-CLK-001` is re-run (refresh step: see the follow-up ticket).
+    evidence:
+      kind: gate
+      command: python3 -m pytest -q -p no:cacheprovider tools/tests/test_core_sys_clk_generic_guard.py
+      receipt: docs/evidence/requirements/DS-SYS-CLK-001.receipt.json
+      top: deepskopion_core
   - id: DS-SYS-DDR-001
     kind: behavioral
     desc: >-
       deepskopion_core passes G_DDR_BASE_ADDR to the DDR stream writer as a
       full 32-bit vector, so a ring base at or above 0x80000000 (0xA0000000 on
       DE25 and PolarFire SoC) elaborates without integer conversion.
+    # DS-P2.399: gate evidence, as DS-SYS-CLK-001 (stale on any RTL change until evidence-run is re-run).
+    evidence:
+      kind: gate
+      command: python3 -m pytest -q -p no:cacheprovider tools/tests/test_core_ddr_base_generic_guard.py
+      receipt: docs/evidence/requirements/DS-SYS-DDR-001.receipt.json
+      top: deepskopion_core
   - id: DS-SYS-REG-001
     kind: behavioral
     desc: >-
@@ -147,6 +171,68 @@ functional_contract:
       REGBANK_VERSION equals the packed regbank version, CONTRACT_ABI_VER
       equals the core constant, and RING_BYTES equals 2**G_DDR_WIN_WIDTH with
       G_DDR_WIN_WIDTH = 28 in every target top.
+    # DS-P2.399: gate evidence, as DS-SYS-CLK-001 (stale on any RTL change until evidence-run is re-run).
+    evidence:
+      kind: gate
+      command: >-
+        python3 -m pytest -q -p no:cacheprovider tools/tests/test_regbank_preamble_ds_t2_87.py
+        -k test_declared_constants_match_their_sources
+      receipt: docs/evidence/requirements/DS-SYS-REG-001.receipt.json
+      top: deepskopion_core
+  # DS-P2.399: system-level seams tested across blocks (regbank front door to the injectors, edge datalogger
+  # through the gather to the max-frequency event bank). Their tests live under hw/sim/cocotb/tests/datalogger/infra/,
+  # outside every block contract, so the project contract owns them.
+  - id: REGBANK-SEAM-REQ-1
+    kind: behavioral
+    desc: >-
+      An AXI-Lite write to I2C_INJ_DATAIN through the system regbank raises
+      `OBS_I2C_INJ_DATAIN_VLD` once and pushes one byte into the I2C injector
+      TX FIFO: after the CONTROL enable and four writes (DE, AD, BE, EF),
+      I2C_INJ_STATUS reads the FIFO not empty with count 4.
+  - id: REGBANK-SEAM-REQ-2
+    kind: behavioral
+    desc: >-
+      Writing I2C_INJ_CONTROL with the self-clearing FIFO-reset bit drains a
+      populated I2C injector FIFO: STATUS then reads the FIFO empty with count 0.
+  - id: REGBANK-SEAM-REQ-3
+    kind: behavioral
+    desc: >-
+      A FIFO reset through I2C_INJ_CONTROL followed back to back by four
+      DATAIN writes keeps all four bytes: STATUS reads count 4, none dropped
+      while the FIFO leaves reset.
+  - id: REGBANK-SEAM-REQ-4
+    kind: behavioral
+    desc: >-
+      The regbank AXI-Lite slave accepts exactly one AR handshake per read
+      while the master holds ARVALID across an unacknowledged RVALID, so the
+      read address is latched once and the returned data belongs to it.
+  - id: REGBANK-SPI-SEAM-REQ-1
+    kind: behavioral
+    desc: >-
+      An AXI-Lite write to the SPI injector DATAIN slot through the system
+      regbank raises `OBS_SPI_INJ_DATAIN_VLD` once and pushes one byte into
+      the SPI injector TX FIFO; four writes give FIFO count 4.
+  - id: REGBANK-SPI-SEAM-REQ-2
+    kind: behavioral
+    desc: >-
+      The self-clearing CONTROL[9] FIFO reset written through the regbank
+      drains a populated SPI injector FIFO to count 0.
+  - id: REGBANK-SPI-SEAM-REQ-3
+    kind: behavioral
+    desc: >-
+      A CONTROL[9] FIFO reset followed back to back by four DATAIN writes
+      through the regbank keeps all four bytes in the SPI injector FIFO
+      (count 4).
+  - id: DS-REQ-MAXFREQ
+    kind: behavioral
+    desc: >-
+      Edges on an enabled EDGE pin of datalogger_gather make the
+      maxfreq_event_bank emit one EVT_EDGE_MAXFREQ frame (msg_type 0x0602)
+      naming that channel with the latched minimum interval, byte-exact to
+      sw.stream.zs_msg.pack_edge_maxfreq and decoded by the daemon as
+      edge_maxfreq with the matching frequency; a host re-arm (CONFIG[2]
+      rising edge) clears the latch and the bank emits the all-ones sentinel
+      frame (decoded frequency None).
 
 # DS-P2.294 / DS-P1.120: resource ceilings for the shipped targets. Each cap is the reference POST-IMPLEMENTATION
 # total of one clean build plus 15%, rounded up (owner ruling DS-D.57): the hard check judges the routed/fitted design.

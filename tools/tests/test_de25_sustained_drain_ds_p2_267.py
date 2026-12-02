@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from export_inputs import require  # DS-P1.136: names the dropped input in the public export
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "hw"))
@@ -84,7 +85,7 @@ def _three(w=20.0e6, r=20.0e6, f0=1_000_000, t=(100.0, 102.2, 162.6)) -> list[di
 def _run3_windows() -> list[list[dict]]:
     """The two instrumented samples after each stimulus-on poke, in order:
     W1, W2, W3 (daemon running) and the RED window (daemon stopped)."""
-    recs = oracle.load_records(RUN3)
+    recs = oracle.load_records(require(RUN3.relative_to(ROOT).as_posix()))
     windows, cur = [], None
     for r in recs:
         if r.get("op") == "poke" and r.get("addr") == STIM[0]:
@@ -364,7 +365,7 @@ def _run(req_id: str, board: ModelBoard, tmp_path: Path, monkeypatch) -> dict:
     probe = Timed(Plain(board.shell, aperture=tool.csr_aperture(ROOT), preconditions=pre),
                   base=BASE, run_line=board.line, record=record)
     monkeypatch.setenv("DS_PROBE_TRANSCRIPT", str(transcript))
-    chain = json.loads(MANIFEST.read_text())
+    chain = json.loads(require(MANIFEST.relative_to(ROOT).as_posix()).read_text())
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     return run_contract(load_contract(CONTRACT), req_id, probe, mode="replay",

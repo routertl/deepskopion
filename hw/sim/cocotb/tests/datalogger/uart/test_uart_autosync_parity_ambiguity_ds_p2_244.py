@@ -19,7 +19,7 @@ after the replay has drained, when 0xB7 at frame 11 has set parityFail_r.
    frame, filler.
 3. the protocol limit: when every calibration byte has the same parity, 8N1
    and 7 data bits + parity cannot be told apart on the line; the test pins
-   what autoSync reports (UART_DATALOGGER_FEATURES.md, "Calibration data limits").
+   what autoSync reports.
 """
 
 import cocotb

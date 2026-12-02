@@ -5,7 +5,6 @@ Cocotb testbench for i2c_datalogger
 
 Tests all currently implemented events and payloads as documented in:
   - I2C_DATALOGGER_PROTOCOL.md
-  - I2C_DATALOGGER_FEATURES.md
 
 Run with:
     SIM=nvc python test_i2c_datalogger.py

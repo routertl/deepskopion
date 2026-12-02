@@ -15,12 +15,15 @@ in the same commit gate.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 DECLARATION = ROOT / "tools/preflight/supported_environment.yml"
+sys.path.insert(0, str(ROOT / "tools" / "tests"))
+from export_inputs import require  # noqa: E402  (DS-P1.136: the public export drops tools/golden_path/)
 # Every committed fixture that scripts a routertl version for a run judged
 # against the declaration.
 FLOOR_FIXTURES = {
@@ -37,7 +40,7 @@ def test_every_floor_fixture_meets_the_declared_floor():
     floor = str(yaml.safe_load(DECLARATION.read_text(encoding="utf-8"))["routertl"]["min"])
     low = {}
     for rel, get in FLOOR_FIXTURES.items():
-        scripted = get(json.loads((ROOT / rel).read_text(encoding="utf-8")))
+        scripted = get(json.loads(require(rel).read_text(encoding="utf-8")))
         if _ver(scripted) < _ver(floor):
             low[rel] = scripted
     assert not low, (
@@ -49,6 +52,6 @@ def test_every_floor_fixture_meets_the_declared_floor():
 def test_the_fixture_list_still_names_files_that_script_a_version():
     """The guard must not go vacuous if a fixture moves or drops the field."""
     for rel, get in FLOOR_FIXTURES.items():
-        path = ROOT / rel
+        path = require(rel)
         assert path.is_file(), f"{rel} is gone: update FLOOR_FIXTURES"
         assert get(json.loads(path.read_text(encoding="utf-8"))), f"{rel} scripts no version"

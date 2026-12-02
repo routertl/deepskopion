@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : uart_datalogger.vhd
 -- Project    : deepskopion
@@ -9,7 +11,7 @@
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: UART Datalogger. Creates a datalogger message when UART data is
 --              received. The message contains the timestamp, the data and
@@ -22,10 +24,10 @@
 -- 2025-11-05  1.0      dmazure Created
 -------------------------------------------------------------------------------
 
-library IEEE;
-use IEEE.STD_LOGIC_1164.all;
-use IEEE.NUMERIC_STD.all;
-use IEEE.MATH_REAL.all;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 library tich;
 use tich.datalogger_pkg.all;
@@ -33,8 +35,10 @@ use tich.uart_pkg.all;
 
 entity uart_datalogger is
     generic (
-      G_SYSTEM_CLK_FREQ : integer                                   := 100_000_000; -- real system clock (DS-P2.154: all clk-derived math follows this)
-      G_TICK_PRESCALER  : integer                                   := 0; -- 0 = derive from G_SYSTEM_CLK_FREQ (DS-P2.154); >0 = explicit override (tests)
+      -- real system clock (DS-P2.154: all clk-derived math follows this)
+      G_SYSTEM_CLK_FREQ : integer                                   := 100_000_000;
+      -- 0 = derive from G_SYSTEM_CLK_FREQ (DS-P2.154); >0 = explicit override (tests)
+      G_TICK_PRESCALER  : integer                                   := 0;
       G_UART_ID_WIDTH   : integer                                   := 5;
       G_UART_DEV_ID     : natural range 0 to (2**G_UART_ID_WIDTH)-1 := 28;
       G_TIMESTAMP_WIDTH : natural range 16 to 32                    := 16;
@@ -68,7 +72,7 @@ entity uart_datalogger is
       --
       UART_ERRORS  : out std_logic_vector(G_ERROR_WIDTH-1 downto 0)
       );
-end uart_datalogger;
+end entity uart_datalogger;
 
 architecture rtl of uart_datalogger is
 
@@ -76,6 +80,12 @@ architecture rtl of uart_datalogger is
   -- Constants
   ------------------------------------------------------------
   constant C_DEBUG_TRACES : integer := 1;
+
+  -- Elaboration-time only: reported by the debug traces below, drives no logic.
+  function f_ticks_per_bit(clk_hz : integer; prescaler : integer; baud : integer) return integer is
+  begin
+    return clk_hz / prescaler / baud;
+  end function f_ticks_per_bit;
 
   -- DS-P2.154: uart_pkg's C_TICK_PRESCALER / C_MAX_BITWIDTH_UART_CYCLES are
   -- 100 MHz-sized package constants; using them here silently halved the
@@ -167,10 +177,6 @@ architecture rtl of uart_datalogger is
   signal fsmBufferUart_n   : t_fsm_analyze_uart;
   signal fsmUartStream_r   : t_fsm_uart_stream    := IDLE;
 
-  signal uart_data         : std_logic_vector(7 downto 0) := (others => '0');
-  signal uart_data_vld     : std_logic := '0';
-  signal uart_data_rd      : std_logic := '0';
-  signal uart_error        : std_logic_vector(G_ERROR_WIDTH-1 downto 0) := (others => '0');
 
   -- Configuration signals
   signal deviceLoadConfig  : std_logic_vector(G_CONFIG_WIDTH-G_UART_ID_WIDTH-1 downto 0);
@@ -195,7 +201,6 @@ architecture rtl of uart_datalogger is
   signal fifoUartDin        : std_logic_vector(C_LOCAL_FIFO_WIDTH-1 downto 0);
   signal fifoUartDin_r      : std_logic_vector(C_LOCAL_FIFO_WIDTH-1 downto 0) := (others => '0');
   signal fifoUartDout       : std_logic_vector(C_LOCAL_FIFO_WIDTH-1 downto 0);
-  signal fifoUartWrEn       : std_logic;
   signal fifoUartWrEn_r     : std_logic := '0';
   signal fifoUartRdEn_r     : std_logic := '0';
   signal fifoUartEmpty      : std_logic;
@@ -226,14 +231,12 @@ architecture rtl of uart_datalogger is
   signal stopFinderEn_r     : std_logic := '0';
   signal stopFinderEn_n     : std_logic;
   signal baudRateGenCnt_r   : unsigned(C_DIST_WIDTH-1 downto 0)    := (others => '0');
-  signal baudRateGenCnt_n   : unsigned(C_DIST_WIDTH-1 downto 0);
   signal baudratetick_r     : std_logic := '0';
   signal calibrationDone_r  : std_logic := '0';
   signal calibrationDone_n  : std_logic;
 
   --
   signal error_r            : std_logic_vector(G_ERROR_WIDTH-1 downto 0) := (others => '0');
-  signal error_n            : std_logic_vector(G_ERROR_WIDTH-1 downto 0);
   --
   signal levelDout              : std_logic;
   signal relativeDistDout       : unsigned(C_DIST_WIDTH-1 downto 0);
@@ -271,8 +274,6 @@ architecture rtl of uart_datalogger is
   signal paritySel           : std_logic_vector(1 downto 0);
   signal stopBitsSel         : std_logic;
   --
-  signal initDone_r          : std_logic := '0';
-  signal initDone_n          : std_logic;
   signal pbEmpty             : std_logic;
   signal pbFull              : std_logic;
   signal pbWrEn_r            : std_logic := '0';
@@ -330,8 +331,11 @@ begin
     assert FALSE report "C_UART_MIN_BAUDRATE = " & integer'image(C_UART_MIN_BAUDRATE) severity NOTE;
     assert FALSE report "G_SYSTEM_CLK_FREQ = " & integer'image(G_SYSTEM_CLK_FREQ) severity NOTE;
     assert FALSE report "C_PRESCALER = " & integer'image(C_PRESCALER) severity NOTE;
-    assert FALSE report "TICKS_PER_BIT_AT_MAX_BAUD = " & integer'image(G_SYSTEM_CLK_FREQ / C_PRESCALER / C_UART_MAX_BAUDRATE) severity NOTE;
-    assert FALSE report "C_MAX_RELATIVE_DISTANCE_CYCLES = " & integer'image(f_max_relative_distance_cycles(G_SYSTEM_CLK_FREQ)) severity NOTE;
+    assert FALSE report "TICKS_PER_BIT_AT_MAX_BAUD = "
+      & integer'image(f_ticks_per_bit(G_SYSTEM_CLK_FREQ, C_PRESCALER, C_UART_MAX_BAUDRATE))
+      severity NOTE;
+    assert FALSE report "C_MAX_RELATIVE_DISTANCE_CYCLES = "
+      & integer'image(f_max_relative_distance_cycles(G_SYSTEM_CLK_FREQ)) severity NOTE;
     assert FALSE report "C_DIST_WIDTH = " & integer'image(C_DIST_WIDTH) severity NOTE;
     assert FALSE report "C_FIFO_DEPTH = " & integer'image(C_FIFO_DEPTH) severity NOTE;
     assert FALSE report "C_LOCAL_FIFO_WIDTH = " & integer'image(C_LOCAL_FIFO_WIDTH) severity NOTE;
@@ -384,10 +388,10 @@ begin
   -- or actual data?
   -- There is only 1 garaneed 1-0-1 transition: START + STOP. The problem is that that can be
   -- confused with data bits.
-  -- Idea: Don't store the oversampling, but the moment of the togglings. Then 
+  -- Idea: Don't store the oversampling, but the moment of the togglings. Then
   -- reproduce the waveform and toggle when sampled line with a counter.
   -- Then, give time or a max number of toggles to determine both the baudate and the frame size.
-  --  Store in a FIFO as the normal way of storing the data. Use a BRAM for the analysis when 
+  --  Store in a FIFO as the normal way of storing the data. Use a BRAM for the analysis when
   -- determining the characteristics. The FIFO is the actual buffer, while the BRAM
 
   -- From the BRAM, the data needs to be extracted, and sampled with the selected baudrate.
@@ -476,7 +480,7 @@ begin
         relativeDistanceIn_r <= (others => '1');
       end if;
     end if;
-  end process;
+  end process pr_timebase;
 
 
   pr_timeout_idle: process(CLK)
@@ -490,7 +494,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+  end process pr_timeout_idle;
 
   -- Detect the edge on the input signal
   i_timeout_dist_event : entity tich.edge_detector
@@ -514,7 +518,8 @@ begin
   -- against uart_pkg's local 16-bit timestamp constant, not the global
   -- 32-bit one in datalogger_pkg. Without this slice, datalogger_gather
   -- (which passes G_TIMESTAMP_WIDTH=32) trips a width-mismatch at synth.
-  fifoUartDin <= TIMESTAMP(tich.uart_pkg.C_TIMESTAMP_WIDTH-1 downto 0) & (not uartPin_r) & std_logic_vector(relativeDistCnt_r);
+  fifoUartDin <= TIMESTAMP(tich.uart_pkg.C_TIMESTAMP_WIDTH-1 downto 0)
+                 & (not uartPin_r) & std_logic_vector(relativeDistCnt_r);
 
   pr_store_edges: process (CLK)
   begin
@@ -529,7 +534,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+  end process pr_store_edges;
 
 
   i_fifo_buffer : entity tich.fifo_sync
@@ -566,16 +571,12 @@ begin
     bufferFinish_n   <= bufferFinish_r;
     bramWrEn_n       <= '0';
     baudRateMin_n    <= baudRateMin_r;
-    error_n          <= uart_error;
     case fsmBufferUart_r is
       when DISABLED =>
         bufferFinish_n <= '0';
         baudRateMin_n  <= (others => '1');
         if configEnable = '1' then
           fsmBufferUart_n <= IDLE;
-          if uartPin_r = '0' then -- If line is not IDLE, that's an error, as we can't detect the start bit.
-            error_n(0) <= '1';
-          end if;
         end if;
       when IDLE =>
         if bufferFinish_r = '0' then -- Stay here when done
@@ -606,14 +607,15 @@ begin
             fsmBufferUart_n <= IDLE; -- Like nothing happened
             bufferFinish_n  <= '0';
           end if;
-        elsif unsigned(fifoUartDataCnt) >= 2**(C_FIFO_DEPTH-3)-1 then -- TODO: make it configurable, so the buffering can be much smaller
+        -- TODO: make it configurable, so the buffering can be much smaller
+        elsif unsigned(fifoUartDataCnt) >= 2**(C_FIFO_DEPTH-3)-1 then
           fsmBufferUart_n <= IDLE;
           bufferFinish_n  <= '1';
         end if;
       when others =>
         fsmBufferUart_n <= IDLE;
     end case;
-  end process;
+  end process pr_fsm_buffer_statistics;
 
   pr_reg_fsm_buffer_statistics : process(CLK)
   begin
@@ -632,7 +634,7 @@ begin
         bufferFinish_r  <= '0';
       end if;
     end if;
-  end process;
+  end process pr_reg_fsm_buffer_statistics;
 
   i_ram_dual_port : entity tich.ram_dual_port
     generic map (
@@ -676,7 +678,7 @@ begin
         baudRateTick_r   <= '0';
       end if;
     end if;
-  end process;
+  end process pr_baudrate_generation;
 
 
   -- TODO: If calibration fails, allow buffering more data and re-run the calibration
@@ -685,7 +687,6 @@ begin
     fsmCalibrate_n         <= fsmCalibrate_r;
     bramRdAddr_n           <= bramRdAddr_r;
     bramRdEn_n             <= '0';
-    uart_data_rd           <= '0';
     calibrationDone_n      <= calibrationDone_r;
     relativeDistDoutPrev_n <= relativeDistDoutPrev_r;
     stopBitFound_n         <= stopBitFound_r;
@@ -763,9 +764,9 @@ begin
       when others =>
         fsmCalibrate_n <= DISABLED;
     end case;
-  end process;
+  end process pr_calibration_fsm;
 
-  process(CLK)
+  pr_calibration_regs : process(CLK)
   begin
     if rising_edge(CLK) then
       fsmCalibrate_r         <= fsmCalibrate_n;
@@ -811,7 +812,7 @@ begin
         formatFound_r     <= '0';
       end if;
     end if;
-  end process;
+  end process pr_calibration_regs;
 
   -- Instance
   i_uart_playback : entity tich.uart_playback
@@ -845,7 +846,9 @@ begin
       generic map (
         G_CONF_NBITS => 5 + i, -- From min 5 to max 9 data bits
         G_DIST_WIDTH => C_DIST_WIDTH,
-        G_MIN_MATCHES => 7 -- Number of consecutive '1's to consider a valid STOP bit. TODO: Needs to be related with the FIFO/BRAM buffer depth
+        -- Number of consecutive '1's to consider a valid STOP bit.
+        -- TODO: Needs to be related with the FIFO/BRAM buffer depth
+        G_MIN_MATCHES => 7
       )
       port map (
         CLK       => CLK,
@@ -981,7 +984,7 @@ begin
           calFailSent_r <= '0';
         end if;
       end if;
-    end process;
+    end process pr_calibration_fail_status;
 
 
     startStreaming <= calibrationDone_r and not calibrationFail_r;
@@ -1019,8 +1022,8 @@ begin
           fifoUartRdEn_r  <= '0';
         end if;
       end if;
-    end process;
+    end process pr_fsm_read_fifo_uart;
 
     UART_ERRORS <= error_r;
 
-end rtl;
+end architecture rtl;

@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 import yaml
+from export_inputs import require  # noqa: E402  (DS-P1.136: names the dropped input in the public export)
 
 ROOT = Path(__file__).resolve().parents[2]
 LEG = ROOT / "tools/ci/pfsoc_fit_e2e_leg.py"
@@ -224,8 +225,6 @@ def _run_lines(job: dict) -> list[list[str]]:
 def test_forge_ci_and_precommit_wire_the_pfsoc_fit_e2e_leg() -> None:
     """The bench Forgejo workflow runs the leg as its own named job on
     bench-host, and hooks/pre-commit.local runs this guard in its DS-P2.197 leg."""
-    forge = _leg_job(FORGE)
-    forge_runs = _run_lines(forge) if forge else []
     hook = HOOK.read_text(encoding="utf-8")
     m = re.search(
         r"^# ── DS-P2\.197 — the public CI workflow.*?^echo \"✓ Public CI",
@@ -234,6 +233,11 @@ def test_forge_ci_and_precommit_wire_the_pfsoc_fit_e2e_leg() -> None:
     )
     hook_leg = m.group(0) if m else ""
     guard_rel = "tools/tests/test_pfsoc_fit_e2e_leg_ds_t3_39.py"
+    # DS-P1.136: the hook half first, so the public export judges it before skipping on the dropped Forgejo workflow.
+    assert guard_rel in hook_leg, f"hooks/pre-commit.local's DS-P2.197 leg does not run {guard_rel}"
+    require(FORGE.relative_to(ROOT).as_posix())
+    forge = _leg_job(FORGE)
+    forge_runs = _run_lines(forge) if forge else []
     assert (
         forge is not None
         and forge.get("runs-on") == "bench-host"

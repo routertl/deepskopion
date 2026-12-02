@@ -8,9 +8,9 @@
 #   * deepskopion/system_ids.yml                     (the domain code)
 #
 # LIFECYCLE (DS-P3.90 Phase 1): jtag_datalogger is the INLINE-COMPLIANT reference
-# for the uniform lifecycle. It emits the symmetric pair via C_TypeEvent="100"
-# with C_EvEnabled=0x03 on the ConfigEnable rising edge (JTAG-REQ-2, tested) and
-# C_EvDisabled=0x00 on the falling edge, in the always-on two-process
+# for the uniform lifecycle. It emits the symmetric pair via C_TYPE_EVENT="100"
+# with C_EV_ENABLED=0x03 on the configEnable rising edge (JTAG-REQ-2, tested) and
+# C_EV_DISABLED=0x00 on the falling edge, in the always-on two-process
 # (global-RST) domain. It deliberately does NOT use the shared datalogger_lifecycle
 # component — its emitter is staged through the message RAM and is proven
 # equivalent; refactoring it would add risk for no behavioural gain. See

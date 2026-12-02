@@ -1,24 +1,33 @@
 # Global Timing Model
 
-This document defines the time-keeping strategy for the entire capture system.
+The time base every capture record carries, as the fabric builds it.
 
-## 1. Parameters
+Facts verified against `380daeb1` on 2026-11-28.
 
-*   **F_SYS_CLK_HZ:** 100 MHz (Typical FPGA Fabric Clock).
-*   **TIMESTAMP_TICK_US:** 1 Microsecond (Default resolution).
-    *   *Logic:* The fast system clock is pre-scaled to generate this tick.
+## Clock and counter
 
-## 2. Timestamp Source
+| Item | Value | Source |
+|---|---|---|
+| System clock (`clk_sys`) | 100 MHz on the Zybo Z7-20, the DE25 and the PolarFire SoC Discovery Kit | `G_SYS_CLK_HZ` in `hw/rtl/deepskopion_core.vhd` (default) and the DE25 and PolarFire SoC tops |
+| Counter | one free-running 64-bit counter, `timestamp_r` | `hw/rtl/deepskopion_core.vhd` |
+| Increment | 1 per `clk_sys` cycle; no prescaler | `hw/rtl/deepskopion_core.vhd` |
+| One count | 10 ns at 100 MHz | |
+| Range | 2^64 counts, about 5,800 years at 100 MHz | |
+| Reset | 0 at the system reset | |
 
-*   **Mechanism:** A single global free-running counter in the FPGA (PL).
-*   **Synchronization:** This counter is broadcast to all datalogger blocks. All dataloggers sample this value simultaneously when they detect a relevant event (Start bit, Edge, etc.).
+## Where the counter goes
 
-## 3. Data Format
+| Consumer | Bits | Note |
+|---|---|---|
+| Common Message Header `timestamp` field | all 64 bits | the frame's own time; see [common_header.md](message_formats/common_header.md) |
+| Data loggers (`TIMESTAMP` port) | the low 32 bits | each logger stores its own slice in its payload words |
+| UART, I2C, QSPI and level payload words | `TIMESTAMP(15 downto 0)` in bits [23:8] | 16 bits of 10 ns counts: wraps every 655.36 µs |
+| Edge event and SYNC words | `TIMESTAMP(23 downto 0)` in bits [23:0] | 24 bits of 10 ns counts: wraps every 167.77 ms; the edge-batch aggregator rebuilds the 64-bit time from the frame timestamp |
 
-The timestamp is transmitted in the **Common Message Header**.
+A payload slice is a short local field. The full time of a record is the 64-bit header timestamp of its frame.
 
-*   **Container Size:** 64 bits (Fixed in header).
-*   **Effective Width:** 48 bits (Recommended default).
-    *   **Range:** 2^48 microseconds ≈ 8.9 years. This prevents aliasing issues during long capture sessions.
-    *   **Upper Bits:** Bits [63:48] are reserved (zero).
-*   **Optimization Note:** While the container is 64-bit to maintain 16-byte header alignment, the effective logic width can be reduced to 32 bits (Range ≈ 71 minutes) if FPGA resource minimization is critical.
+## Host side
+
+The daemon converts counts to time with the sample clock it announces in HELO (`sample_clk_hz`, 100000000).
+Decoded annotations carry nanoseconds; the host `EDGE_EVENTS` words carry microseconds and a sub-microsecond
+extension (see `contracts/wave_stream_v1/README.md`).

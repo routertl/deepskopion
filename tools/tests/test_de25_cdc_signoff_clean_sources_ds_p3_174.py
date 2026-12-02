@@ -22,6 +22,7 @@ Guards:
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,6 +90,8 @@ def test_qspi_datalogger_has_no_process_keep_attributes() -> None:
     when attribute keep is attached to signals assigned in a clocked process.
     """
     vhd = (ROOT / "hw/rtl/datalogger/qspi/qspi_datalogger.vhd").read_text(encoding="utf-8")
-    assert 'attribute keep of msgVld_d' not in vhd, (
-        "qspi_datalogger.vhd contains attribute keep on clocked process signals"
+    assert not re.search(r"attribute\s+keep\s+of\s+\w+", vhd, re.IGNORECASE), (
+        "qspi_datalogger.vhd contains an attribute keep on a signal; Yosys RTLIL "
+        "translation fails with 'wire not found for $posedge' when keep is "
+        "attached to signals assigned in a clocked process"
     )

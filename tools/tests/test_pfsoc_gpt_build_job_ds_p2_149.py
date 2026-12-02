@@ -40,6 +40,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from export_inputs import require  # noqa: E402  (DS-P1.136: names the dropped input in the public export)
 
 ROOT = Path(__file__).resolve().parents[2]
 JOB = ROOT / "sw" / "linux" / "pfsoc" / "build_gpt_sdcard.sh"
@@ -330,11 +331,6 @@ def test_pfsoc_gpt_build_job_runs_unskipped_in_desk_ci_and_precommit_gate(
     runner = (ROOT / "tools" / "ci" / "run_desk_tests.sh").read_text(encoding="utf-8")
     assert "tools/tests" in runner, "tools/ci/run_desk_tests.sh must run tools/tests"
 
-    for wf_rel in (".github/workflows/ci.yml", ".forgejo/workflows/ci.yml"):
-        wf_text = (ROOT / wf_rel).read_text(encoding="utf-8")
-        for pkg in ("mtools", "e2fsprogs", "fdisk", "rsync"):
-            assert pkg in wf_text, f"{wf_rel} must install {pkg} for {suite_rel}"
-
     for missing in _REQUIRED_SD_TOOLS:
         monkeypatch.setattr(
             __import__(__name__),
@@ -364,6 +360,12 @@ def test_pfsoc_gpt_build_job_runs_unskipped_in_desk_ci_and_precommit_gate(
         f"hooks/pre-commit.local DS-P2.197 leg omits {suite_rel}"
     )
 
+    # DS-P1.136: last, so the public export runs every check above before it skips on the dropped forge file.
+    for wf_rel in (".github/workflows/ci.yml", ".forgejo/workflows/ci.yml"):
+        wf_text = require(wf_rel).read_text(encoding="utf-8")
+        for pkg in ("mtools", "e2fsprogs", "fdisk", "rsync"):
+            assert pkg in wf_text, f"{wf_rel} must install {pkg} for {suite_rel}"
+
 
 # ── DS-P2.402 — no full mode: the job refuses and points to the guide ──
 
@@ -375,6 +377,11 @@ _REFUSAL = (
 )
 _RECORDING_RR = r"""#!/bin/sh
 echo "$*" >> "$RR_CALL_LOG"
+"""
+# Stands in for the clone's fetch_python_overlay.sh: records the call and does
+# nothing else, so a suppressed fetch (output discarded, failure ignored) shows.
+_RECORDING_FETCH = r"""#!/bin/sh
+echo "$*" >> "$FETCH_CALL_LOG"
 """
 
 
@@ -411,6 +418,8 @@ def test_full_mode_is_retired_and_points_to_the_guide(tmp_path: Path) -> None:
     env = os.environ.copy()
     env["PATH"] = f"{stub_dir}{os.pathsep}{env['PATH']}"
     env["RR_CALL_LOG"] = str(log)
+    fetch_log = tmp_path / "fetch-calls.log"
+    env["FETCH_CALL_LOG"] = str(fetch_log)
 
     # Overlay present: a step before the refusal would get far enough to call
     # rr. Overlay absent (a fresh clone, LFS not pulled): fetching it would fail
@@ -425,11 +434,15 @@ def test_full_mode_is_retired_and_points_to_the_guide(tmp_path: Path) -> None:
             ovl_py.write_bytes(b"ELF-python-overlay-stub")
             ovl_py.chmod(0o755)
         clone_job = clone / "sw" / "linux" / "pfsoc" / "build_gpt_sdcard.sh"
+        clone_fetch = clone / "sw" / "linux" / "pfsoc" / "fetch_python_overlay.sh"
+        assert clone_fetch.is_file(), "the job's fetch script is not in the clone"
+        clone_fetch.write_text(_RECORDING_FETCH, encoding="utf-8")
+        clone_fetch.chmod(0o755)
 
         before = _tree_snapshot(clone)
         # Bare, and the shapes an old full-mode command may have had.
         for args in (
-            [], ["--size-mb", "256"], ["--size-mb"], ["--out", str(tmp_path / "x.img")],
+            [], ["--size-mb", "256"], ["--out", str(tmp_path / "x.img")],
         ):
             proc = subprocess.run(
                 [str(clone_job), *args],
@@ -440,6 +453,9 @@ def test_full_mode_is_retired_and_points_to_the_guide(tmp_path: Path) -> None:
                 f"{proc.stdout}{proc.stderr}"
             )
             assert not log.exists(), f"full mode ran rr: {log.read_text()}\n{said}"
+            assert not fetch_log.exists(), (
+                f"the refusal called fetch_python_overlay.sh: {fetch_log.read_text()}\n{said}"
+            )
             after = _tree_snapshot(clone)
             changed = sorted(
                 k for k in before.keys() | after.keys() if before.get(k) != after.get(k)
@@ -450,3 +466,22 @@ def test_full_mode_is_retired_and_points_to_the_guide(tmp_path: Path) -> None:
             # No second copy of the guide's procedure: it would drift from the guide.
             assert not re.search(r"\brr\s", proc.stderr), f"an rr command in the refusal: {said}"
             assert proc.stderr == _REFUSAL, said
+
+
+def test_size_mb_without_a_value_is_refused_naming_size_mb(tmp_path: Path) -> None:
+    """``--size-mb`` followed by another option, or by nothing, says that
+    ``--size-mb`` is missing its value. It used to take the next token as the
+    value, so ``--size-mb --out x.img`` reported ``unknown arg: x.img``.
+    """
+    clone = _fresh_clone_without_lfs(tmp_path)
+    job = clone / "sw" / "linux" / "pfsoc" / "build_gpt_sdcard.sh"
+    expected = "build_gpt_sdcard.sh: --size-mb is missing its value\n"
+    for args in (["--size-mb", "--out", str(tmp_path / "x.img")], ["--size-mb"]):
+        proc = subprocess.run(
+            [str(job), *args],
+            cwd=str(clone), capture_output=True, text=True, check=False,
+        )
+        said = f"args={args} rc={proc.returncode}\n{proc.stdout}{proc.stderr}"
+        assert proc.returncode == 2, said
+        assert proc.stdout == "", said
+        assert proc.stderr == expected, said

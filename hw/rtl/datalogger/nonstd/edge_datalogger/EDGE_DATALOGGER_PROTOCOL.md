@@ -23,18 +23,19 @@ discriminator.
 | [26]    |   1   | `S` (Send)  | `1` = SW-triggered readback, `0` = edge event |
 | [25]    |   1   | `F` (Full)  | `1` = FIFO almost full (backpressure warning) |
 | [24]    |   1   | `E` (Edge)  | Edge polarity (inverted for edge events, direct for reads) |
-| [23:8]  |  16   | `timestamp` | Lower 16 bits of global 1µs timestamp |
-| [7:0]   |   8   | `extension` | Sub-µs counter (0–99 at 100 MHz) |
+| [23:0]  |  24   | `timestamp` | Low 24 bits of the global `clk_sys` counter (10 ns per count at 100 MHz) |
 
 ### Timestamp Precision
 
-Full timestamp reconstruction:
+The 24-bit field counts `clk_sys` cycles and wraps every 2^24 counts (167.77 ms at 100 MHz). At 100 MHz:
 
 ```
-timestamp_ns = timestamp_us × 1000 + extension × (1000 / clk_freq_mhz)
+time_ns = timestamp × 10
 ```
 
-At 100 MHz: `timestamp_ns = timestamp × 1000 + extension × 10`
+The edge-batch aggregator rebuilds the 64-bit time from this field and the upper bits of the running counter;
+that 64-bit value is the frame timestamp. The host `EDGE_EVENTS` word has a separate layout, with a microsecond
+count and a sub-microsecond extension (`contracts/wave_stream_v1/README.md`).
 
 ### E Bit Polarity
 

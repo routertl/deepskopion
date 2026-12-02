@@ -99,6 +99,7 @@ The rows below cover the Microchip files that ship and the files that do not.
 | `sw/can/tests/test_ctu_canfd.py` | DROP | Test of the CTU CAN FD driver, which is not published. |
 | `sw/stream/tests/test_arm_datalogger_defaults_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `sw/stream/tests/test_overlay_in_sync_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
+| `tools/tests/test_active_target_ds_p2_336_bench.py` | DROP | Bench test split from the public test file of the same name: its subject is the bench TFTP stage script, which the distribution drops. Not part of the distribution. |
 | `tools/tests/test_baseline_scripts_name_their_target_ds_p2_273_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_ctu_package_lock_scope_ds_p1_103_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_de25_core_baseline_contract_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
@@ -106,6 +107,7 @@ The rows below cover the Microchip files that ship and the files that do not.
 | `tools/tests/test_pkg_install_clean_clone_p3_150_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_redistribution_verdicts_ds_p2_196_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_ref_design_manifest_p2_119_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
+| `tools/tests/test_ring_reserved_from_linux_ds_p1_129_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_sim_sources_clean_checkout_ds_p2_204_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_target_files_ds_p1_103_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
 | `tools/tests/test_target_xdc_rea_contract_ds_p3_168_bench.py` | DROP | Bench-target tests split from the public test file of the same name. Not part of the distribution. |
@@ -122,6 +124,7 @@ The rows below cover the Microchip files that ship and the files that do not.
 | `tools/tests/test_pfsoc_ring_ddr_alias_ds_p1_62.py` | DROP | Test of `disco_mss.cxz`, which is not published. |
 | `tools/tests/test_pfsoc_port_plan.py` | DROP | Test of the bring-up planning document. |
 | `tools/tests/test_pfsoc_stall_recover_ds_p1_63.py` | DROP | Test of a bench tool that is not published. |
+| `tools/tests/test_pfsoc_stall_recover_openocd_ds_p2_356.py` | DROP | Test of a bench tool that is not published. |
 | `tools/tests/test_pf_l0b_*.py` | DROP | Test of a measurement record. |
 | `tools/tests/test_pfsoc_cdc_evidence_ds_t1_22.py` | DROP | Test of a measurement record. |
 | `tools/tests/test_pfsoc_constraint_evidence_ds_t1_18.py` | DROP | Test of a measurement record. |

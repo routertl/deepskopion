@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : uart_frame_gen.vhd
 -- Project    : deepskopion
@@ -9,7 +11,7 @@
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: uart_frame_gen, generates a frame from sampling the wave
 --              with the input baudrate
@@ -22,10 +24,10 @@
 -------------------------------------------------------------------------------
 
 
-library IEEE;
-use IEEE.STD_LOGIC_1164.all;
-use IEEE.NUMERIC_STD.all;
-use IEEE.MATH_REAL.all;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 entity uart_baudrate_gen is
   generic (
@@ -39,7 +41,7 @@ entity uart_baudrate_gen is
     BR_CYCLES : in  std_logic_vector(G_DIST_WIDTH-1 downto 0);
     TICK      : out std_logic
     );
-end uart_baudrate_gen;
+end entity uart_baudrate_gen;
 
 architecture rtl of uart_baudrate_gen is
 
@@ -72,7 +74,8 @@ begin
                     end if;
                 end if;
             else
-                distCounter_r <= ((1) => '1', others => '0'); -- first time it starts with and offset to compensate the start detection delay
+                -- first time it starts with and offset to compensate the start detection delay
+                distCounter_r <= ((1) => '1', others => '0');
                 tick_r        <= '0';
                 if BR_CYCLES(0) = '1' then
                     offset_r <= C_PLAIN_OFFSET; -- C_HALF_OFFSET;
@@ -89,4 +92,4 @@ begin
 
     TICK <= tick_r;
 
-end rtl;
+end architecture rtl;

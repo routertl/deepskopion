@@ -18,7 +18,7 @@
 # at least one OTHER node to drive the ACK slot dominant, or it retransmits
 # forever. Two controllers ACK each other, so frames complete and the datalogger
 # sees real arbitration + real ACK. (Later: route PHY_TX/RX to PMOD pins + real
-# transceivers for a physical bus — docs/BRING_UP_CAN.md phase 2.)
+# transceivers for a physical bus.)
 #
 # Linux exposes them via the xilinx_can driver as SocketCAN can0 / can1
 # (project.yml linux.dt_nodes). Bring-up uses 250 kbit/s — clean for the v0.1
@@ -33,8 +33,8 @@
 # interface pin — setting one without the other silently drops the EMIO pin).
 #
 # NB (integrator-validated): this TCL only runs under Vivado, so the exact CAN
-# clock property values are confirmed on-hardware per docs/BRING_UP_CAN.md, not
-# in the unit suite.
+# clock property values are confirmed on the board (can0 and can1 enumerate and
+# exchange a frame at 250 kbit/s), not in the unit suite.
 
 puts "INFO: enabling EMIO for CAN0 + CAN1 (DS-P3.102 — 2-node fabric loopback)..."
 

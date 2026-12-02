@@ -18,7 +18,7 @@ payload word is the quad format:
 The 2-data-pin SPI format (timestamp-embedded, type A=001/B=010) is validated
 separately at G_QSPI_PINS=4 in test_qspi_spi2pin.py.
 
-Flat pin map (qspi_datalogger.vhd:159-163):
+Flat pin map (qspi_datalogger.vhd:178-182):
     bit0=SCLK  bit1=CSn(active-low)  bit2=IO0  bit3=IO1  bit4=IO2  bit5=IO3
 
 Run:  RR_SKIP_CLOSURE_PREFLIGHT=1 rr sim run test_qspi_capture
@@ -461,7 +461,7 @@ async def test_partial_byte_padding(dut):
 @requires("QSPI-REQ-10")
 async def test_half_duplex_no_b_payload(dut):
     """QSPI-REQ-10 (3-wire): with halfDuplexMode (config bit 2) set, each byte
-    must emit ONLY payloadA — payloadB is suppressed (qspi_datalogger.vhd:493).
+    must emit ONLY payloadA — payloadB is suppressed (qspi_datalogger.vhd:528).
     Drive one byte 0x5A on IO0 → exactly ONE payload frame, lo=0x5A."""
     mon = await _bringup(dut)
     await _enable(dut, mon, cpha=0, half_duplex=1)

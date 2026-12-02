@@ -34,7 +34,7 @@
 -- v0.1 SCOPE: classic CAN, std (11-bit) + ext (29-bit) ID, 0..8 data bytes, RTR,
 -- a CONFIGURED bit rate (CONFIG.bit_prescaler — no auto-baud). No CDC: the slow
 -- async RX is oversampled on clk_sys, exactly like the uart/i2c/spi/jtag P1
--- dataloggers. CAN-FD + auto-bitrate are reserved (P2). See CAN_DATALOGGER_SCOPING.md.
+-- dataloggers. CAN-FD + auto-bitrate are reserved (P2). See FDD.md.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;

@@ -111,6 +111,15 @@ functional_contract:
       wedges into permanent EAGAIN, unrecoverable in software.
 
   # ── SPI injector ─────────────────────────────────────────────────────
+  # DS-P2.399: tagged by hw/sim/cocotb/tests/responder/test_i2c_replay.py.
+  - id: RESP-REQ-3
+    kind: behavioral
+    desc: >-
+      A master read replayed with the SCL cadence recorded on the board, from a
+      passing capture and from the capture of a read that failed before the
+      inactivity-watchdog fix, returns the injector's bytes DE AD BE EF
+      unchanged.
+
   - id: SPI-INJ-REQ-1
     kind: behavioral
     desc: >-

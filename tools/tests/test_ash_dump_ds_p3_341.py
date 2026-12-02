@@ -225,6 +225,7 @@ cat <<EOF
 $(: > {p}/F)
 EOF
 ( : > {p}/G ) &
+wait
 x=$(: > {p}/H)
 : $((0))
 if : > {p}/I; then : > {p}/J; fi

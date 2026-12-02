@@ -55,4 +55,4 @@ last-captured level so a re-enable re-emits the current state.
 
 - `LEVEL_ERRORS` is hard-wired to all-zero (the level datalogger has no error
   conditions to report).
-- Timestamp resolution: 1 µs at 100 MHz (the low 16 bits; wraps every ~65.5 ms).
+- Timestamp resolution: 1 `clk_sys` cycle, 10 ns at 100 MHz (the low 16 bits; wraps every 655.36 µs).

@@ -39,7 +39,7 @@ def test_board_registry_known_boards():
     assert z10.base_logic == 22504
     assert z10.base_ff == 33691
     assert z10.base_bram == 33.0
-    assert "STEP7_SILICON_SCOPING.md" in z10.calibration_provenance
+    assert "base design 22,504 LUT" in z10.calibration_provenance
 
     z20 = cfg.get_board("zybo-z7-20")
     assert z20.pin_budget == 40

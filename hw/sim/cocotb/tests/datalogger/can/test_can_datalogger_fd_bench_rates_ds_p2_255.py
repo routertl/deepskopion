@@ -10,7 +10,7 @@ _fd_crc_region + _fd_crc_oracle, which reproduces that file's silicon edge-captu
 goldens exactly, stuff counts included).
 
 The datalogger is armed as on the bench: primary payload 0x033 (enable, bit_prescaler
-25: 16 TQ x 25 = 400 clk = 250 kbit/s @ 100 MHz, docs/hardware/BRING_UP_CAN.md) and
+25: 16 TQ x 25 = 400 clk = 250 kbit/s @ 100 MHz) and
 the data bank at its power-on default 50 clk (2 Mbit/s). Nominal:data = 8.
 
 The wire is ISO 11898-1 at both rate boundaries: the nominal->data switch at the
@@ -45,6 +45,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 ARM_PAYLOAD = 0x033            # enable + bit_prescaler 25 (the bench word 0xA033 for id 20)
@@ -136,6 +137,7 @@ async def drive_sequence(dut, repeats):
 
 
 @cocotb.test()
+@requires("CAN-REQ-12", "CAN-REQ-13", "CAN-REQ-16", "CAN-REQ-22")
 async def bench_rates_default_sequence_decodes_exactly(dut):
     """DEFAULT_SEQUENCE (less the DS-T2.96 corner frame) x3 at 250 kbit/s / 2 Mbit/s:
     12 frames, each token-exact."""

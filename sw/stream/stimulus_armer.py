@@ -35,6 +35,7 @@ from .stimulus_contract import (
     STIM_EDGE_CONTROL, STIM_SPI_CONTROL, STIM_SPI_CLK_DIV, STIM_SPI_DATA,
     STIM_UART_BAUD_DIV, STIM_UART_CONTROL, STIM_UART_CTRL_BREAK, STIM_UART_DATA, UART_BAUD_DIV,
     UART_PAYLOAD, emio_mux_word, mss_fabric_requested, transmit_mmuart1,
+    EMIO_MUX_EDGE, EMIO_MUX_I2C, EMIO_MUX_SPI, EMIO_MUX_UART,
 )
 
 # Anything with ``write_u32(offset, value)`` — a real ``MmioRegbank`` on the
@@ -49,6 +50,39 @@ _DATALOGGER_RESET_S = 0.005
 #: DATALOGGER_CONFIG extras for the UART datalogger: autoSync=0, dataBits=3,
 #: i.e. explicit 8N1 (the same word arm_datalogger_defaults writes at boot).
 UART_EXTRA_8N1 = 6
+
+
+#: EMIO_MUX_SEL stimulus source bit -> the data logger that reads that source (DS-P1.133).
+_SOURCE_LOGGERS = (
+    (EMIO_MUX_UART, DATALOGGER_ID_UART),
+    (EMIO_MUX_I2C, DATALOGGER_ID_I2C),
+    (EMIO_MUX_SPI, DATALOGGER_ID_SPI),
+    (EMIO_MUX_EDGE, DATALOGGER_ID_EDGE1),
+)
+
+
+def _write_mux(rb, word: int, enables) -> None:
+    """Write EMIO_MUX_SEL, first disabling every data logger whose source bit this write clears (DS-P1.133).
+
+    Each arm overwrites the whole word, so a protocol the earlier arm put on the stimulus returns to its PMOD header
+    source. Left enabled there, the logger reads the header: on the DE25 the I2C logger reported an endless
+    STRETCH_ERROR storm on it (board runs 2026-11-28). The logger is disabled BEFORE the mux moves, so it never
+    reads the header while enabled. A logger whose source bit was already clear keeps its state (the boot defaults
+    enable the UART logger on its header source on purpose), and a logger in ``enables`` is left to this arm,
+    which resets and enables it next.
+
+    The earlier word is read from the register. A write-only trace recorder (a test fake without ``read_u32``)
+    cannot report it, so it gets the plain mux write; the board's regbank classes all read.
+    The edge-route bits [7:3] other than the stimulus edge bit are not in the table: their edge loggers are shared
+    across routes, and an edge logger left on its header reads the pull-up's idle high (no storm measured).
+    """
+    read = getattr(rb, "read_u32", None)
+    if read is not None:
+        earlier = int(read(EMIO_MUX_SEL))
+        for bit, device_id in _SOURCE_LOGGERS:
+            if earlier & bit and not word & bit and device_id not in enables:
+                rb.write_u32(DATALOGGER_CONFIG, (device_id & 0x1F) << 11)    # enable=0
+    rb.write_u32(EMIO_MUX_SEL, word)
 
 
 def _enable_datalogger(rb, device_id: int, extra: int = 0) -> None:
@@ -74,7 +108,7 @@ def arm_uart(rb) -> None:
     # The mux first, as arm_edge: the logger auto-calibrates the baud on the first edges it sees, so enabled on the
     # header pin it calibrated on the header-to-stimulus step and reported every byte as a stop error
     # (test_arm_order_uart_i2c_spi_ds_p2_315).
-    rb.write_u32(EMIO_MUX_SEL, emio_mux_word("uart"))
+    _write_mux(rb, emio_mux_word("uart"), (DATALOGGER_ID_UART,))
     _enable_datalogger(rb, DATALOGGER_ID_UART, extra=UART_EXTRA_8N1)
     if mss_fabric_requested():
         transmit_mmuart1(UART_PAYLOAD)
@@ -108,7 +142,7 @@ def arm_uart_breaks(rb, low_bits: int = 13, count: int = 80,
         raise ValueError(f"baud_div {baud_div} out of range [2,2^32-1]")
     # The mux first, as arm_uart (DS-P2.315): enabled on a header pin held low, the logger's calibration failed on
     # the header-to-stimulus step after 3 toggles, not on the breaks (test_arm_uart_breaks_order_ds_p2_318).
-    rb.write_u32(EMIO_MUX_SEL, emio_mux_word("uart"))
+    _write_mux(rb, emio_mux_word("uart"), (DATALOGGER_ID_UART,))
     _enable_datalogger(rb, DATALOGGER_ID_UART, extra=UART_EXTRA_AUTOSYNC)
     rb.write_u32(STIM_UART_BAUD_DIV, baud_div)
     rb.write_u32(STIM_UART_CONTROL, 0x1 | STIM_UART_CTRL_BREAK | (low_bits << 8))
@@ -132,7 +166,7 @@ def arm_i2c(rb, route: Optional[str] = None) -> None:
         mux, edge_ids = route_word(mux, route), ROUTES[route][1]
     # The mux first: enabled on a header pin held low, the logger recorded a stop_error at the switch to the
     # stimulus bus (DE25 silicon 2026-11-15; test_arm_order_uart_i2c_spi_ds_p2_315).
-    rb.write_u32(EMIO_MUX_SEL, mux)
+    _write_mux(rb, mux, (DATALOGGER_ID_I2C, *edge_ids))
     _enable_datalogger(rb, DATALOGGER_ID_I2C)
     for device_id in edge_ids:
         _enable_datalogger(rb, device_id)
@@ -156,7 +190,7 @@ def arm_spi(rb, route: Optional[str] = None) -> None:
             raise ValueError(f"unknown edge route {route!r}; expected one of {sorted(ROUTES)}")
         mux, edge_ids = route_word(mux, route), ROUTES[route][1]
     # The mux first, as the other armers (no artifact measured for SPI in test_arm_order_uart_i2c_spi_ds_p2_315).
-    rb.write_u32(EMIO_MUX_SEL, mux)
+    _write_mux(rb, mux, (DATALOGGER_ID_SPI, *edge_ids))
     _enable_datalogger(rb, DATALOGGER_ID_SPI)
     for device_id in edge_ids:
         _enable_datalogger(rb, device_id)
@@ -180,7 +214,7 @@ def arm_edge(rb) -> None:
     # The mux first: the logger is enabled only once its input is the stimulus line. Enabled first, it read the
     # header pin, which the header pull-up holds high, and recorded a rise at enable and a fall at the mux switch
     # before the stimulus (DE25 silicon 2026-11-15; test_arm_edge_order_ds_p2_313).
-    rb.write_u32(EMIO_MUX_SEL, emio_mux_word("edge"))
+    _write_mux(rb, emio_mux_word("edge"), (DATALOGGER_ID_EDGE1,))
     _enable_datalogger(rb, DATALOGGER_ID_EDGE1)
     # 0 first: the finite vector restarts only on a bit-0 0->1 transition (ds_stimulus_gen p_edge). Written straight to
     # 0x3 over an earlier play it does nothing (Zybo silicon 2026-11-15; test_arm_edge_rearm_ds_p1_108).

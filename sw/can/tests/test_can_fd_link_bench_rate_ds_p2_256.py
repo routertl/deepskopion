@@ -3,8 +3,7 @@
 datalogger can capture.
 
 The datalogger's nominal bit is 16 TQ x prescaler at 100 MHz, so 250 kbit/s
-(prescaler 25) is representable and 500 kbit/s (prescaler 12.5) is not
-(docs/hardware/BRING_UP_CAN.md:64). A bench session that set the PS controllers
+(prescaler 25) is representable and 500 kbit/s (prescaler 12.5) is not. A bench session that set the PS controllers
 to 500 kbit/s left the datalogger, armed at 250 kbit/s, decoding nothing.
 """
 from __future__ import annotations

@@ -20,6 +20,7 @@ import textwrap
 
 import pytest
 import yaml
+from export_inputs import require  # noqa: E402  (DS-P1.136: names the dropped input in the public export)
 
 ROOT = Path(__file__).resolve().parents[2]
 LEG = ROOT / "tools" / "ci" / "hps_pregen_leg.py"
@@ -138,7 +139,7 @@ def test_ci_runs_the_hps_pre_synth_generate_on_both_legs(workflow):
     Kept out of test_ci_routertl_floor_leg_ds_p2_209.py: the commit gate runs that
     file on every commit, which would refuse the fix-removed mutant this guard's
     proof needs (TIC-P2.588). CI runs this file in the desk tests on both legs."""
-    job = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]["desk-checks"]
+    job = yaml.safe_load(require(workflow.relative_to(ROOT).as_posix()).read_text(encoding="utf-8"))["jobs"]["desk-checks"]
     assert set(job["strategy"]["matrix"]["routertl"]) == {"latest", "floor"}
     hps = [s for s in job["steps"]
            if s.get("run", "").strip() == "python tools/ci/hps_pregen_leg.py"]

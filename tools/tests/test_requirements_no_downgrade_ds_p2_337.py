@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 from packaging.requirements import Requirement
+from export_inputs import require  # noqa: E402  (DS-P1.136: names the dropped input in the public export)
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "ci" / "requirements_no_downgrade.py"
@@ -108,7 +109,7 @@ def test_an_unusable_before_file_is_an_error_not_a_pass(tmp_path, content):
 
 @pytest.mark.parametrize("workflow", WORKFLOWS)
 def test_ci_checks_every_requirements_install(workflow):
-    text = (ROOT / workflow).read_text(encoding="utf-8")
+    text = require(workflow).read_text(encoding="utf-8")
     lines = [line.strip() for line in text.splitlines()]
     installs = [i for i, line in enumerate(lines) if line == "python -m pip install -r requirements.txt"]
     assert installs, workflow

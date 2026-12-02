@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : uart_stop_finder.vhd
 -- Project    : deepskopion
@@ -9,7 +11,7 @@
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: uart_stop_finder, generates a frame from sampling the wave
 --              with the input baudrate
@@ -22,10 +24,10 @@
 -------------------------------------------------------------------------------
 
 
-library IEEE;
-use IEEE.STD_LOGIC_1164.all;
-use IEEE.NUMERIC_STD.all;
-use IEEE.MATH_REAL.all;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 library tich;
 use tich.datalogger_pkg.all;
@@ -52,14 +54,17 @@ entity uart_stop_finder is
     PARITY    : out std_logic_vector(1 downto 0);
     STOP_BITS : out std_logic
     );
-end uart_stop_finder;
+end entity uart_stop_finder;
 
 
 architecture rtl of uart_stop_finder is
 
   constant C_CNT_MATCHES_WIDTH : integer := integer(ceil(log2(real(G_MIN_MATCHES ))))+1;
 
-  type t_fsm_uart_frame_gen is (WAIT_START, SAMPLE_START_BIT, CHECK_START, SAMPLE_BITS, WAIT_STOP, CHECK_STOP, RESOLVE_PARITY, CHECK_PARITY, NOT_A_MATCH);
+  type t_fsm_uart_frame_gen is (
+    WAIT_START, SAMPLE_START_BIT, CHECK_START, SAMPLE_BITS, WAIT_STOP, CHECK_STOP,
+    RESOLVE_PARITY, CHECK_PARITY, NOT_A_MATCH
+  );
 
   signal fsmUartFrameGen_r : t_fsm_uart_frame_gen := WAIT_START;
 
@@ -71,7 +76,6 @@ architecture rtl of uart_stop_finder is
   signal onesCounter_r        : unsigned(G_CONF_NBITS-1 downto 0) := (others => '0');
   signal parityBit_r          : std_logic := '0';
   signal stopBit_r            : std_logic := '0';
-  signal stopMatch_r          : std_logic := '0';
   signal isEvenParity_r       : std_logic := '0';
   signal isEvenParityPrev_r   : std_logic := '0';
   signal firstParityCheck_r   : std_logic := '1';
@@ -111,7 +115,7 @@ begin
       TICK      => baudRateSamplingEdge
     );
 
-  process(CLK)
+  pr_stop_fsm : process(CLK)
   begin
     if rising_edge(CLK) then
       case fsmUartFrameGen_r is
@@ -123,7 +127,8 @@ begin
             fsmUartFrameGen_r <= SAMPLE_START_BIT;
             waitStart_r       <= '0';
             cntStopCycles_r   <= (others => '0');
-            if cntStopCycles_r < unsigned(BR_CYCLES) + unsigned(BR_CYCLES(BR_CYCLES'length-1 downto 1)) then -- less than 1.5 bit times
+            -- less than 1.5 bit times
+            if cntStopCycles_r < unsigned(BR_CYCLES) + unsigned(BR_CYCLES(BR_CYCLES'length-1 downto 1)) then
               stopBitsConf_r <= '1';
             end if;
           end if;
@@ -161,7 +166,6 @@ begin
           end if;
         when CHECK_STOP =>
           if stopBit_r = '1' then
-            stopMatch_r       <= '1';
             if cntMatches_r < to_unsigned(G_MIN_MATCHES, cntMatches_r'length) then
               cntMatches_r <= cntMatches_r + 1;
             end if;
@@ -170,7 +174,6 @@ begin
               fsmUartFrameGen_r <= WAIT_START;
             end if;
           else
-            stopMatch_r       <= '0';
             fsmUartFrameGen_r <= NOT_A_MATCH; -- NOT_A_MATCH does nothing until reset
             refuted_r         <= refuted_r or JUDGE;
           end if;
@@ -207,6 +210,8 @@ begin
           if refuted_r = '1' then
             stopBitsConf_r <= '0';
           end if;
+        when others =>
+          null;
       end case;
       if ENABLE = '0' then
         fsmUartFrameGen_r  <= WAIT_START;
@@ -224,7 +229,7 @@ begin
         refuted_r          <= '0';
       end if;
     end if;
-  end process;
+  end process pr_stop_fsm;
 
   -- DS-P2.242: a refuted instance no longer matches. NOT_A_MATCH keeps
   -- cntMatches_r, so without refuted_r a frame that contradicts the format
@@ -238,4 +243,4 @@ begin
   STOP_BITS <= stopBitsConf_r;
 
 
-end architecture;
+end architecture rtl;

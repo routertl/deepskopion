@@ -39,3 +39,19 @@ producer: deepskopion-daemon/0.1.0
 
 The frame tags, payload fields and channel IDs are defined in
 [`contracts/wave_stream_v1/README.md`](https://github.com/routertl/deepskopion/blob/main/contracts/wave_stream_v1/README.md).
+
+## Daemon sources
+
+The daemon's `--source` selects where its frames come from:
+
+| Source | Frames |
+|---|---|
+| `stub` | Synthetic samples and annotations, no hardware. |
+| `regbank` | Register-bank telemetry, polled (`/dev/mem`). |
+| `ddr` | The PL's DDR ring: edges and decoded records, live (`/dev/mem`). |
+| `eye` | Live eye-scan bathtub points. |
+| `replay:DUMP` | A recorded DDR ring dump, served once through the same walk as `ddr`, paced over `--replay-seconds` (default 50). Requires `--serve-once`; the pass starts when the client attaches and ends with `EOF`. Edge times come from the dump, so a recording of the same dump compares edge for edge. |
+
+```sh
+python3 -m sw.stream --source replay:edge.bin --replay-seconds 50 --serve-once --listen :7475
+```

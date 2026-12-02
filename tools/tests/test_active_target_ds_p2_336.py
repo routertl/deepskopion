@@ -200,10 +200,7 @@ def test_the_de25_image_tool_refuses_when_zybo_is_selected(zybo_selected):
 
 # ── 5. the TFTP stage script ─────────────────────────────────────────────────
 
-def test_the_tftp_stage_script_defaults_its_slot_through_the_helper():
-    text = (ROOT / "sw/linux/stage_tftp_deploy.sh").read_text(encoding="utf-8")
-    slot = next(line for line in text.splitlines() if line.startswith("SLOT="))
-    assert "tools/active_target.py" in slot and "project.yml" not in slot
+# The TFTP stage script is bench-only (the export drops it); its test is in the _bench.py sibling (DS-P2.442).
 
 
 # ── the guard: no new direct reader ──────────────────────────────────────────

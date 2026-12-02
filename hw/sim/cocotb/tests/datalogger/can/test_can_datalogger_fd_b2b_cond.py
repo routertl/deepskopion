@@ -32,6 +32,7 @@ RTL = DS_ROOT / "hw" / "rtl"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 NUM_TQ = 16
@@ -66,6 +67,7 @@ async def setup(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-25")
 async def fd_b2b_crc_coverage_invariant_conditioned(dut):
     """CAN-REQ-25 / DS-T2.49 with the RX synchroniser + de-glitcher in the loop —
     the same FD frame's computed FD CRC must be identical standalone and back-to-back

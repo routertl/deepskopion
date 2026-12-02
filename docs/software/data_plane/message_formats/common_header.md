@@ -29,10 +29,10 @@ today by the in-tree PS daemon via `sw/stream/zs_msg.py`.
 | 16     | 2    | LE     | `payload_len`  | Bytes of payload following the header. |
 | 18     | 2    | LE     | `flags`        | 16-bit reserved bitmask (see §3, currently all zero). |
 
-**Total header size: 20 bytes.** Payload immediately follows. Today's
-PoC framer carries one 32-bit payload word per frame
-(`G_PAYLOAD_WORDS=1`), so the on-wire frame is 24 bytes; widening
-`G_PAYLOAD_WORDS` keeps the header shape and only `payload_len` changes.
+**Total header size: 20 bytes.** Payload immediately follows. The core builds the framer with
+`G_PAYLOAD_WORDS` = 32 (`C_PAYLOAD_WORDS_MAX` in `hw/rtl/deepskopion_core.vhd`) and sets the live word count per
+frame: 1 for an ordinary data logger frame (24 bytes on the wire), 2 for an `EDGE_MAXFREQ` frame (28 bytes) and
+1 to 32 for an `EDGE_BATCH` frame (24 to 148 bytes). A frame is 20 + 4 × words bytes.
 
 ### C struct
 
@@ -155,8 +155,8 @@ Documented by the [Global Timing Model](../global_timing_model.md).
 
 ### `payload_len` — payload byte count
 
-Bytes following the header. The PoC always emits 4 (one 32-bit
-datalogger word). The consumer MUST advance its read cursor by
+Bytes following the header: 4 × the frame's payload words (4 for an ordinary data logger frame, 8 for
+`EDGE_MAXFREQ`, up to 128 for `EDGE_BATCH`). The consumer MUST advance its read cursor by
 `header_len * 4 + payload_len` to reach the next header.
 
 ### `flags` — reserved bitmask
@@ -211,11 +211,11 @@ is a multiple of `RING_BYTES`, as the default base `0x10000000` is for the defau
 
 `RING_WRITE_PTR` is not a walk input. It counts 32-bit words accepted by the DDR stream; four times that count
 differs from the committed byte offset because frames have variable length and the DMA commits
-whole DDR words, so a cursor seeded from it lands mid-frame (`sw/stream/data_source.py:1344-1350`).
-The daemon reads it for telemetry only (`sw/stream/data_source.py:1527`).
+whole DDR words, so a cursor seeded from it lands mid-frame. The daemon reads it for telemetry only
+(`DdrRingDataSource.next_batch` in `sw/stream/data_source.py`).
 
 One tick copies at most `_MAX_SPAN_BYTES_PER_TICK` (2 MiB) of the ring and stops decoding at a frame
-boundary after `_TICK_BUDGET_S` (0.25 s) (`sw/stream/data_source.py:1276`, `:1291`); the rest is read
+boundary after `_TICK_BUDGET_S` (0.25 s) (both in `sw/stream/data_source.py`); the rest is read
 on the next tick.
 
 `RING_READ_PTR` is the ring drain pointer: `ddr_stream_axi`
@@ -246,10 +246,9 @@ There is **no per-frame alignment marker** beyond `magic`. On any of:
 * `version` unsupported,
 * `header_len * 4 + payload_len` advance overshoots the ring,
 
-the parser MUST scan forward byte-by-byte for the next `0x5A53` LE
-sequence, advance to it, and retry. The 32-bit-alignment hint is
-soft: the framer always writes on 4-byte boundaries, but the consumer
-should not rely on it during resync (a torn write can land mid-word).
+the parser MUST scan forward for the next `0x5A53` LE sequence, advance to it, and retry. The framer writes
+every frame on a 4-byte boundary, and the daemon scans in 4-byte steps (`_BYTES_PER_MSG` in
+`sw/stream/data_source.py`); a parser for torn or unaligned input can scan byte by byte.
 
 The `magic` chosen (`0x5A53`) is a high-bit-set, asymmetric pattern
 unlikely to collide with all-zero or all-one payload bytes; false

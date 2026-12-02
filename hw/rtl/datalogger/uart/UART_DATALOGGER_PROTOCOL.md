@@ -10,7 +10,7 @@ All UART datalogger messages follow a consistent 32-bit layout:
 | :--- | :--- | :--- | :--- |
 | `device_id` | [31:27] | 5 | Datalogger Instance ID |
 | `type` | [26:24] | 3 | Message type identifier |
-| `timestamp` | [23:8] | 16 | Lower bits of global 1µs timestamp |
+| `timestamp` | [23:8] | 16 | Low 16 bits of the global `clk_sys` counter (10 ns per count at 100 MHz; wraps every 655.36 µs) |
 | `data` | [7:0] | 8 | Captured data byte or event code |
 
 ## 2. Message Types

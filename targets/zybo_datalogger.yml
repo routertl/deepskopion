@@ -313,6 +313,23 @@ linux:
     - path: /
       properties:
         model: "deepskopion zybo_datalogger (Digilent Zybo Z7-20, xc7z020)"
+    # DS-P1.129: the PL's DDR stream writer owns 0x1000_0000..0x1FFF_FFFF (deepskopion_top
+    # G_DDR_BASE_ADDR x"1000_0000", G_DDR_WIN_WIDTH 28 = 256 MiB), which lies inside memory@0
+    # (1 GiB). Without a reservation Linux may hand those pages out and the fabric overwrites
+    # them. no-map removes the range from Linux's RAM; the daemon reads it through /dev/mem
+    # with O_SYNC, as before. The Zybo device tree has no /reserved-memory node, so it is
+    # created with the root's cell sizes (1 and 1).
+    - path: /reserved-memory
+      create: true
+      properties:
+        "#address-cells": 1
+        "#size-cells": 1
+        ranges: ""
+    - path: /reserved-memory/deepskopion-ring@10000000
+      create: true
+      properties:
+        reg: [0x10000000, 0x10000000]
+        no-map: ""
     # DS-T2.16: drive the SPI chip-select from EMIO GPIO line 54 (EMIO bit 0)
     # via the SPI core's cs-gpios — the native PS SPI0_SS_O never asserts at the
     # EMIO seam (controller asserts CS internally but the EMIO pin doesn't carry
@@ -349,8 +366,8 @@ linux:
     # their compatible/reg/interrupts/clocks already populated; the ds_emio_can.tcl
     # ps7_hook routes them to EMIO and these nodes flip them 'okay' so xilinx_can
     # binds. Wire bitrate is set at runtime (`ip link set can0 type can bitrate
-    # 250000`) — 250 kbit is clean for the datalogger's 16-TQ/100 MHz timing. See
-    # docs/BRING_UP_CAN.md. (Re-verify the node names survive `rr linux dtb` regen.)
+    # 250000`) — 250 kbit is clean for the datalogger's 16-TQ/100 MHz timing.
+    # (Re-verify the node names survive `rr linux dtb` regen.)
     - path: /axi/can@e0008000
       properties:
         status: okay
@@ -399,6 +416,23 @@ hooks:
     idempotent_outputs: true
     expected_outputs:
     - hw/rtl/pkg/rom_info_pkg.vhd
+  # DS-P2.455: the REA BUILD_ID package is gitignored too, and rr_rea_regbank
+  # `use`s it, so a fresh clone with this target active had no copy until a
+  # build ran: every sim compiling the REA regbank failed "design unit
+  # RR_REA_BUILD_ID_PKG not found in library WORK". Same command as the
+  # pre_build rr_rea_build_id hook below, so a sim and a build stamp the same
+  # BUILD_ID (the de25 and pfsoc targets do the same in their pre_sim).
+  - name: rr_rea_build_id_sim
+    script: tools/hooks/run_sdk_generator.py
+    args:
+    - rea-build-id
+    - --ip-yml
+    - libs/routertl/rea/ip.yml
+    - --out
+    - generated/rr_rea_build_id_pkg.vhd
+    idempotent_outputs: true
+    expected_outputs:
+    - generated/rr_rea_build_id_pkg.vhd
   - name: pre-sim-seed-libs
     script: tools/sim/pre_sim_seed_libs.py
     args: []

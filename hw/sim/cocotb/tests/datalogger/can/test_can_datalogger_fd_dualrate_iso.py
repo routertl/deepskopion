@@ -41,6 +41,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID = 20
 CAN_CFG_TYPE_DATA = 1 << 10       # config-word type bit: 1 = data-phase prescaler bank (DS-P3.108b)
@@ -93,6 +94,7 @@ async def write_cfg(dut, value):
 # so the expect_fail was removed (cocotb flagged the xpass). A future regression of
 # the CRC-delimiter switch-back re-raises form_error/ack_error and fails here.
 @cocotb.test()
+@requires("CAN-REQ-22")
 async def fd_iso_crc_delim_switchback(dut):
     """DS-T2.48 guard. Drive a BRS=1 frame whose CRC delimiter is timed per ISO
     (data-rate up to its sample point) and assert the datalogger raises no form/ack

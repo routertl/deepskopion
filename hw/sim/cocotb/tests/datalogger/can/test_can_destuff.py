@@ -18,6 +18,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DS_ROOT = Path(__file__).resolve().parents[6]   # deepskopion/
 RTL = DS_ROOT / "hw" / "rtl" / "datalogger" / "can" / "can_destuff.vhd"
@@ -64,6 +65,7 @@ async def setup(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-5")
 async def destuff_recovers_original(dut):
     await setup(dut)
     out, errs = [], 0
@@ -91,6 +93,7 @@ async def destuff_recovers_original(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-8")
 async def destuff_flags_six_run(dut):
     """A 6-identical-bit run (a stuff violation a healthy bus can't produce) must
     raise STUFF_ERROR — CAN's first line of corruption detection."""

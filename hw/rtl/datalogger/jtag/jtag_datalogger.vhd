@@ -1,9 +1,12 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : jtag_datalogger  (DS-P3.56 / JTAG P1)
 -- Project    : deepskopion
+-- File       : jtag_datalogger.vhd
 -- Standard   : VHDL-2008
--- Style      : ESA-aligned two-process (P_Comb / P_Seq, RegType record),
+-- Style      : ESA-aligned two-process (pr_comb / pr_seq, t_reg record),
 --              PascalCase internals; datalogger-contract UPPER_CASE ports (the
 --              interface every datalogger shares with datalogger_gather).
 -------------------------------------------------------------------------------
@@ -56,34 +59,34 @@ entity jtag_datalogger is
     JTAG_MSG_RDY : in  std_logic;
     JTAG_ERRORS  : out std_logic_vector(G_ERROR_WIDTH-1 downto 0)
     );
-end jtag_datalogger;
+end entity jtag_datalogger;
 
-architecture Rtl of jtag_datalogger is
+architecture rtl of jtag_datalogger is
 
   -- ── Message format (32-bit): [31:27]=DevId [26:24]=Type [23:8]=Ts [7:0]=Payload
-  constant C_TypeTdi      : std_logic_vector(2 downto 0) := "001";
-  constant C_TypeTdo      : std_logic_vector(2 downto 0) := "010";
-  constant C_TypeTapState : std_logic_vector(2 downto 0) := "011";  -- DS-T3.16 verbose_tap
-  constant C_TypeEvent    : std_logic_vector(2 downto 0) := "100";
+  constant C_TYPE_TDI      : std_logic_vector(2 downto 0) := "001";
+  constant C_TYPE_TDO      : std_logic_vector(2 downto 0) := "010";
+  constant C_TYPE_TAP_STATE : std_logic_vector(2 downto 0) := "011";  -- DS-T3.16 verbose_tap
+  constant C_TYPE_EVENT    : std_logic_vector(2 downto 0) := "100";
 
   -- Event codes (jtag_datalogger_protocol.yml constants.events)
-  constant C_EvDisabled  : std_logic_vector(7 downto 0) := x"00";
-  constant C_EvEnabled   : std_logic_vector(7 downto 0) := x"03";
-  constant C_EvTapReset  : std_logic_vector(7 downto 0) := x"0C";
-  constant C_EvIrBegin   : std_logic_vector(7 downto 0) := x"10";
-  constant C_EvIrEnd     : std_logic_vector(7 downto 0) := x"20";   -- or valid_bits
-  constant C_EvDrBegin   : std_logic_vector(7 downto 0) := x"30";
-  constant C_EvDrEnd     : std_logic_vector(7 downto 0) := x"40";   -- or valid_bits
+  constant C_EV_DISABLED  : std_logic_vector(7 downto 0) := x"00";
+  constant C_EV_ENABLED   : std_logic_vector(7 downto 0) := x"03";
+  constant C_EV_TAP_RESET  : std_logic_vector(7 downto 0) := x"0C";
+  constant C_EV_IR_BEGIN   : std_logic_vector(7 downto 0) := x"10";
+  constant C_EV_IR_END     : std_logic_vector(7 downto 0) := x"20";   -- or valid_bits
+  constant C_EV_DR_BEGIN   : std_logic_vector(7 downto 0) := x"30";
+  constant C_EV_DR_END     : std_logic_vector(7 downto 0) := x"40";   -- or valid_bits
 
-  constant C_FifoDepth : integer := 2**G_FIFO_DEPTH_LOG2;
+  constant C_FIFO_DEPTH : integer := 2**G_FIFO_DEPTH_LOG2;
 
   -- ── 16-state IEEE-1149.1 TAP FSM (encoding matches the protocol spec) ──────
-  type StateType is (
+  type t_state is (
     S_TEST_LOGIC_RESET, S_RUN_TEST_IDLE,
     S_SELECT_DR_SCAN, S_CAPTURE_DR, S_SHIFT_DR, S_EXIT1_DR, S_PAUSE_DR, S_EXIT2_DR, S_UPDATE_DR,
     S_SELECT_IR_SCAN, S_CAPTURE_IR, S_SHIFT_IR, S_EXIT1_IR, S_PAUSE_IR, S_EXIT2_IR, S_UPDATE_IR);
 
-  function TapNext(S : StateType; Tms : std_logic) return StateType is
+  function TapNext(S : t_state; Tms : std_logic) return t_state is
   begin
     case S is
       when S_TEST_LOGIC_RESET => if Tms = '1' then return S_TEST_LOGIC_RESET; else return S_RUN_TEST_IDLE; end if;
@@ -119,28 +122,28 @@ architecture Rtl of jtag_datalogger is
   -- transition); they are staged and pushed one-per-clk-cycle. TCK << clk_sys
   -- guarantees staging drains before the next edge.
   -- 0 to 4: up to 4 messages stage per edge; StgRd (unsigned 3b) reaches 4 after
-  -- the 4th push and the default RamWrData read indexes Stg(StgRd) — size 5 keeps
+  -- the 4th push and the default ramWrData read indexes Stg(StgRd) — size 5 keeps
   -- that read in range.
-  type StageArray is array (0 to 4) of std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
-  type MsgRam     is array (0 to C_FifoDepth-1) of std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
+  type t_stage_array is array (0 to 4) of std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
+  type t_msg_ram     is array (0 to C_FIFO_DEPTH-1) of std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
 
   -- ── Register record (ESA two-process) ─────────────────────────────────────
-  type RegType is record
+  type t_reg is record
     TckM, TckS, TckQ : std_logic;                 -- TCK sync + delayed (edge detect)
     TmsM, TmsS       : std_logic;
     TdiM, TdiS       : std_logic;
     TdoM, TdoS       : std_logic;
     EnableQ          : std_logic;                 -- delayed enable (lifecycle edge)
-    Tap              : StateType;
+    Tap              : t_state;
     TdiAcc, TdoAcc   : std_logic_vector(7 downto 0);
     BitCnt           : unsigned(3 downto 0);       -- 0..7
-    Stg              : StageArray;
+    Stg              : t_stage_array;
     StgCnt, StgRd    : unsigned(2 downto 0);    -- 0..4 (was 0..3; +tap_state, DS-T3.16)
     WrPtr, RdPtr     : unsigned(G_FIFO_DEPTH_LOG2 downto 0);
     OverflowCnt      : unsigned(G_ERROR_WIDTH-1 downto 0);
   end record;
 
-  constant C_RegInit : RegType := (
+  constant C_REG_INIT : t_reg := (
     TckM => '0', TckS => '0', TckQ => '0', TmsM => '0', TmsS => '0',
     TdiM => '0', TdiS => '0', TdoM => '0', TdoS => '0', EnableQ => '0',
     Tap => S_TEST_LOGIC_RESET, TdiAcc => (others => '0'), TdoAcc => (others => '0'),
@@ -148,20 +151,20 @@ architecture Rtl of jtag_datalogger is
     StgCnt => (others => '0'), StgRd => (others => '0'),
     WrPtr => (others => '0'), RdPtr => (others => '0'), OverflowCnt => (others => '0'));
 
-  signal R, RNext         : RegType;
-  signal Ram              : MsgRam;
-  signal RamWe            : std_logic;
-  signal RamWrAddr        : unsigned(G_FIFO_DEPTH_LOG2-1 downto 0);
-  signal RamWrData        : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
-  signal ConfigEnable     : std_logic;
-  signal VerboseTap       : std_logic;   -- CONFIG bit[2] (jtag_config.verbose_tap), DS-T3.16
-  signal DeviceLoadConfig : std_logic_vector(G_CONFIG_WIDTH-G_JTAG_ID_WIDTH-1 downto 0);
-  signal FifoFull, FifoEmpty : std_logic;
+  signal reg_r, reg_n         : t_reg;
+  signal msgRam_r              : t_msg_ram;
+  signal ramWe            : std_logic;
+  signal ramWrAddr        : unsigned(G_FIFO_DEPTH_LOG2-1 downto 0);
+  signal ramWrData        : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
+  signal configEnable     : std_logic;
+  signal verboseTap       : std_logic;   -- CONFIG bit[2] (jtag_config.verbose_tap), DS-T3.16
+  signal deviceLoadConfig : std_logic_vector(G_CONFIG_WIDTH-G_JTAG_ID_WIDTH-1 downto 0);
+  signal fifoFull, fifoEmpty : std_logic;
 
 begin
 
   -- ── config_control: latch the per-device enable from the CONFIG broadcast ──
-  U_ConfigControl : entity tich.config_control
+  i_config_control : entity tich.config_control
     generic map (
       G_DEV_ID       => G_JTAG_DEV_ID,
       G_CONFIG_WIDTH => G_CONFIG_WIDTH)
@@ -169,75 +172,75 @@ begin
       CLK        => CLK,
       RST        => RST,
       CONFIG     => CONFIG,
-      CONFIG_OUT => DeviceLoadConfig,
+      CONFIG_OUT => deviceLoadConfig,
       CAPTURE_RST  => open);  -- DS-T2.31: per-datalogger reset not yet adopted here
-  ConfigEnable <= DeviceLoadConfig(0);
-  VerboseTap   <= DeviceLoadConfig(2);   -- [15:11]=id stripped by config_control; [2]=verbose_tap
+  configEnable <= deviceLoadConfig(0);
+  verboseTap   <= deviceLoadConfig(2);   -- [15:11]=id stripped by config_control; [2]=verbose_tap
 
-  FifoFull  <= '1' when (R.WrPtr(G_FIFO_DEPTH_LOG2-1 downto 0) = R.RdPtr(G_FIFO_DEPTH_LOG2-1 downto 0))
-                        and (R.WrPtr(G_FIFO_DEPTH_LOG2) /= R.RdPtr(G_FIFO_DEPTH_LOG2)) else '0';
-  FifoEmpty <= '1' when R.WrPtr = R.RdPtr else '0';
+  fifoFull  <= '1' when (reg_r.WrPtr(G_FIFO_DEPTH_LOG2-1 downto 0) = reg_r.RdPtr(G_FIFO_DEPTH_LOG2-1 downto 0))
+                        and (reg_r.WrPtr(G_FIFO_DEPTH_LOG2) /= reg_r.RdPtr(G_FIFO_DEPTH_LOG2)) else '0';
+  fifoEmpty <= '1' when reg_r.WrPtr = reg_r.RdPtr else '0';
 
   -----------------------------------------------------------------------------
-  -- P_Comb: input sync, TAP FSM advance, IR/DR shift capture + message staging,
+  -- pr_comb: input sync, TAP FSM advance, IR/DR shift capture + message staging,
   -- staging->FIFO push, and the read-side handshake. All next-state in V.
   -----------------------------------------------------------------------------
-  P_Comb : process(R, JTAG_PINS, ConfigEnable, VerboseTap, TIMESTAMP, JTAG_MSG_RDY, FifoFull, FifoEmpty)
-    variable V       : RegType;
+  pr_comb : process(all)
+    variable V       : t_reg;
     variable N       : integer range 0 to 4;
-    variable Parts   : StageArray;
+    variable Parts   : t_stage_array;
     variable Bc      : unsigned(3 downto 0);
     variable AccI    : std_logic_vector(7 downto 0);
     variable AccO    : std_logic_vector(7 downto 0);
     variable Full    : boolean;
     variable TckRise : std_logic;
-    variable TapN    : StateType;
+    variable TapN    : t_state;
   begin
-    V := R;
+    V := reg_r;
 
     -- 2-FF input synchronisers + TCK delayed copy for edge detect
-    V.TckM := JTAG_PINS(0); V.TckS := R.TckM; V.TckQ := R.TckS;
-    V.TmsM := JTAG_PINS(1); V.TmsS := R.TmsM;
-    V.TdiM := JTAG_PINS(2); V.TdiS := R.TdiM;
-    V.TdoM := JTAG_PINS(3); V.TdoS := R.TdoM;
-    if R.TckS = '1' and R.TckQ = '0' then TckRise := '1'; else TckRise := '0'; end if;
+    V.TckM := JTAG_PINS(0); V.TckS := reg_r.TckM; V.TckQ := reg_r.TckS;
+    V.TmsM := JTAG_PINS(1); V.TmsS := reg_r.TmsM;
+    V.TdiM := JTAG_PINS(2); V.TdiS := reg_r.TdiM;
+    V.TdoM := JTAG_PINS(3); V.TdoS := reg_r.TdoM;
+    if reg_r.TckS = '1' and reg_r.TckQ = '0' then TckRise := '1'; else TckRise := '0'; end if;
 
-    V.EnableQ := ConfigEnable;
+    V.EnableQ := configEnable;
 
     -- default RAM write controls
-    RamWe     <= '0';
-    RamWrAddr <= R.WrPtr(G_FIFO_DEPTH_LOG2-1 downto 0);
-    RamWrData <= R.Stg(to_integer(R.StgRd));
+    ramWe     <= '0';
+    ramWrAddr <= reg_r.WrPtr(G_FIFO_DEPTH_LOG2-1 downto 0);
+    ramWrData <= reg_r.Stg(to_integer(reg_r.StgRd));
 
-    if R.StgCnt /= 0 then
+    if reg_r.StgCnt /= 0 then
       -- PUSH: drain one staged message into the FIFO
-      if FifoFull = '0' then
-        RamWe  <= '1';
-        V.WrPtr := R.WrPtr + 1;
-      elsif R.OverflowCnt /= (R.OverflowCnt'range => '1') then
-        V.OverflowCnt := R.OverflowCnt + 1;
+      if fifoFull = '0' then
+        ramWe  <= '1';
+        V.WrPtr := reg_r.WrPtr + 1;
+      elsif reg_r.OverflowCnt /= (reg_r.OverflowCnt'range => '1') then
+        V.OverflowCnt := reg_r.OverflowCnt + 1;
       end if;
-      V.StgRd  := R.StgRd + 1;
-      V.StgCnt := R.StgCnt - 1;
+      V.StgRd  := reg_r.StgRd + 1;
+      V.StgCnt := reg_r.StgCnt - 1;
     else
       -- CAPTURE: stage new work (only when drained)
       N := 0; Parts := (others => (others => '0'));
-      Bc := R.BitCnt; AccI := R.TdiAcc; AccO := R.TdoAcc; Full := false;
+      Bc := reg_r.BitCnt; AccI := reg_r.TdiAcc; AccO := reg_r.TdoAcc; Full := false;
 
-      if ConfigEnable = '1' and R.EnableQ = '0' then
-        Parts(0) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvEnabled); N := 1;
-      elsif ConfigEnable = '0' and R.EnableQ = '1' then
-        Parts(0) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvDisabled); N := 1;
-      elsif ConfigEnable = '1' and TckRise = '1' then
-        TapN := TapNext(R.Tap, R.TmsS);
+      if configEnable = '1' and reg_r.EnableQ = '0' then
+        Parts(0) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_ENABLED); N := 1;
+      elsif configEnable = '0' and reg_r.EnableQ = '1' then
+        Parts(0) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_DISABLED); N := 1;
+      elsif configEnable = '1' and TckRise = '1' then
+        TapN := TapNext(reg_r.Tap, reg_r.TmsS);
 
         -- 1) shift capture in the SHIFT states (LSB-first, right-shift)
-        if R.Tap = S_SHIFT_DR or R.Tap = S_SHIFT_IR then
-          AccI := R.TdiS & AccI(7 downto 1);
-          AccO := R.TdoS & AccO(7 downto 1);
+        if reg_r.Tap = S_SHIFT_DR or reg_r.Tap = S_SHIFT_IR then
+          AccI := reg_r.TdiS & AccI(7 downto 1);
+          AccO := reg_r.TdoS & AccO(7 downto 1);
           if Bc = 7 then
-            Parts(0) := MkMsg(C_TypeTdi, TIMESTAMP, AccI);
-            Parts(1) := MkMsg(C_TypeTdo, TIMESTAMP, AccO);
+            Parts(0) := MkMsg(C_TYPE_TDI, TIMESTAMP, AccI);
+            Parts(1) := MkMsg(C_TYPE_TDO, TIMESTAMP, AccO);
             N := 2; Bc := (others => '0'); Full := true;
           else
             Bc := Bc + 1;
@@ -245,36 +248,36 @@ begin
         end if;
 
         -- 2) edge-triggered TAP events
-        if TapN = S_SHIFT_IR and R.Tap = S_CAPTURE_IR then
-          Parts(N) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvIrBegin); N := N + 1; Bc := (others => '0');
-        elsif R.Tap = S_SHIFT_IR and TapN = S_EXIT1_IR then
+        if TapN = S_SHIFT_IR and reg_r.Tap = S_CAPTURE_IR then
+          Parts(N) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_IR_BEGIN); N := N + 1; Bc := (others => '0');
+        elsif reg_r.Tap = S_SHIFT_IR and TapN = S_EXIT1_IR then
           if (not Full) and Bc /= 0 then
-            Parts(N) := MkMsg(C_TypeTdi, TIMESTAMP, AccI); N := N + 1;
-            Parts(N) := MkMsg(C_TypeTdo, TIMESTAMP, AccO); N := N + 1;
+            Parts(N) := MkMsg(C_TYPE_TDI, TIMESTAMP, AccI); N := N + 1;
+            Parts(N) := MkMsg(C_TYPE_TDO, TIMESTAMP, AccO); N := N + 1;
           end if;
-          Parts(N) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvIrEnd or std_logic_vector(resize(Bc, 8)));
+          Parts(N) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_IR_END or std_logic_vector(resize(Bc, 8)));
           N := N + 1; Bc := (others => '0');
-        elsif TapN = S_SHIFT_DR and R.Tap = S_CAPTURE_DR then
-          Parts(N) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvDrBegin); N := N + 1; Bc := (others => '0');
-        elsif R.Tap = S_SHIFT_DR and TapN = S_EXIT1_DR then
+        elsif TapN = S_SHIFT_DR and reg_r.Tap = S_CAPTURE_DR then
+          Parts(N) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_DR_BEGIN); N := N + 1; Bc := (others => '0');
+        elsif reg_r.Tap = S_SHIFT_DR and TapN = S_EXIT1_DR then
           if (not Full) and Bc /= 0 then
-            Parts(N) := MkMsg(C_TypeTdi, TIMESTAMP, AccI); N := N + 1;
-            Parts(N) := MkMsg(C_TypeTdo, TIMESTAMP, AccO); N := N + 1;
+            Parts(N) := MkMsg(C_TYPE_TDI, TIMESTAMP, AccI); N := N + 1;
+            Parts(N) := MkMsg(C_TYPE_TDO, TIMESTAMP, AccO); N := N + 1;
           end if;
-          Parts(N) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvDrEnd or std_logic_vector(resize(Bc, 8)));
+          Parts(N) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_DR_END or std_logic_vector(resize(Bc, 8)));
           N := N + 1; Bc := (others => '0');
-        elsif TapN = S_TEST_LOGIC_RESET and R.Tap /= S_TEST_LOGIC_RESET then
-          Parts(N) := MkMsg(C_TypeEvent, TIMESTAMP, C_EvTapReset); N := N + 1;
+        elsif TapN = S_TEST_LOGIC_RESET and reg_r.Tap /= S_TEST_LOGIC_RESET then
+          Parts(N) := MkMsg(C_TYPE_EVENT, TIMESTAMP, C_EV_TAP_RESET); N := N + 1;
         end if;
 
         -- DS-T3.16: verbose_tap — emit a tap_state message on every FSM
         -- transition (not self-loops). Payload[3:0] = the 4-bit code of the
-        -- state just entered; StateType'pos matches the yml tap_states ordering
+        -- state just entered; t_state'pos matches the yml tap_states ordering
         -- (test_logic_reset=0x0 .. update_ir=0xF). May be the 4th message this
         -- edge (after TDI+TDO+end), hence the widened staging.
-        if VerboseTap = '1' and TapN /= R.Tap then
-          Parts(N) := MkMsg(C_TypeTapState, TIMESTAMP,
-                            x"0" & std_logic_vector(to_unsigned(StateType'pos(TapN), 4)));
+        if verboseTap = '1' and TapN /= reg_r.Tap then
+          Parts(N) := MkMsg(C_TYPE_TAP_STATE, TIMESTAMP,
+                            x"0" & std_logic_vector(to_unsigned(t_state'pos(TapN), 4)));
           N := N + 1;
         end if;
 
@@ -288,33 +291,33 @@ begin
     end if;
 
     -- read-side handshake
-    if FifoEmpty = '0' and JTAG_MSG_RDY = '1' then
-      V.RdPtr := R.RdPtr + 1;
+    if fifoEmpty = '0' and JTAG_MSG_RDY = '1' then
+      V.RdPtr := reg_r.RdPtr + 1;
     end if;
 
-    RNext <= V;
-  end process;
+    reg_n <= V;
+  end process pr_comb;
 
   -----------------------------------------------------------------------------
-  -- P_Seq: register the record (synchronous reset) + the inferred message RAM.
+  -- pr_seq: register the record (synchronous reset) + the inferred message RAM.
   -----------------------------------------------------------------------------
-  P_Seq : process(CLK)
+  pr_seq : process(CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
-        R <= C_RegInit;
+        reg_r <= C_REG_INIT;
       else
-        R <= RNext;
+        reg_r <= reg_n;
       end if;
-      if RamWe = '1' then
-        Ram(to_integer(RamWrAddr)) <= RamWrData;
+      if ramWe = '1' then
+        msgRam_r(to_integer(ramWrAddr)) <= ramWrData;
       end if;
     end if;
-  end process;
+  end process pr_seq;
 
   -- ── Outputs ────────────────────────────────────────────────────────────────
-  JTAG_MSG_OUT <= Ram(to_integer(R.RdPtr(G_FIFO_DEPTH_LOG2-1 downto 0)));
-  JTAG_MSG_VLD <= not FifoEmpty;
-  JTAG_ERRORS  <= std_logic_vector(R.OverflowCnt);
+  JTAG_MSG_OUT <= msgRam_r(to_integer(reg_r.RdPtr(G_FIFO_DEPTH_LOG2-1 downto 0)));
+  JTAG_MSG_VLD <= not fifoEmpty;
+  JTAG_ERRORS  <= std_logic_vector(reg_r.OverflowCnt);
 
-end Rtl;
+end architecture rtl;

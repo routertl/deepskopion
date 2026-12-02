@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import export_github  # noqa: E402
 import public_artifact_hygiene as hygiene  # noqa: E402
+from export_inputs import private_tree_only  # noqa: E402  (DS-P1.136: the public export drops the tarball)
 
 ROW_RE = re.compile(r"^\| `([^`]+)` \| ([A-Z]+) \| (.+) \|$")
 LFS_HEADER = b"version https://git-lfs.github.com/spec/v1"
@@ -853,11 +854,14 @@ def test_no_tracked_file_uses_the_retired_zynq_overlay_tarball_or_its_fetch_scri
     assert callers == []
     attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert "sw/linux/python_overlay.tar.gz" not in attributes
-    assert "sw/linux/pfsoc/python_overlay.tar.gz filter=lfs" in attributes
     assert "sw/linux/pfsoc/python_overlay.tar.gz" in hygiene.DROP_PATTERNS
     contract = (ROOT / "sw/linux/deployment_contract.yml").read_text(encoding="utf-8")
     assert "sw/linux/extract_python_overlay.sh" in contract
     assert "fetch_python_overlay" not in (ROOT / "docs/DEPLOYMENT_CONTRACT.md").read_text(encoding="utf-8")
+    # DS-P1.136: last, so the public export runs every check above; the export rewrites .gitattributes without
+    # the rule of the tarball it drops.
+    private_tree_only("sw/linux/pfsoc/python_overlay.tar.gz")
+    assert "sw/linux/pfsoc/python_overlay.tar.gz filter=lfs" in attributes
 
 
 @pytest.mark.parametrize("script", ["sw/linux/pfsoc/fetch_python_overlay.sh"])

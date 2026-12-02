@@ -38,6 +38,7 @@ from . import channels as ch
 from . import protocol as proto
 from . import stim_emio
 from .data_source import ERROR_RUN_KIND, Annotation, DataSource, Sample
+from .durable_log import LogRateLimiter
 from .wave_stream_guard import LiveConformanceGuard
 
 logger = logging.getLogger(__name__)
@@ -853,6 +854,9 @@ def _drainer_loop(source: DataSource, hub: _Hub, stop: threading.Event,
     DS-P2.50: `events_hub` receives exactly what went out on wave_stream_v1, so the
     two lanes stay views of the same truth: a refused batch is on neither."""
     seq = 0
+    # DS-P2.445: a refusal can repeat on every batch (after a failed priming HELO every batch is refused), and
+    # each logged line is fsynced under --log-file. One limiter per refusal site.
+    refused_log = {tag: LogRateLimiter() for tag in ("SAMPLES", "ANNOTATIONS", "EDGE_EVENTS")}
     guard = LiveConformanceGuard()
     violation = guard.check(proto.TAG_HELO, proto.make_helo(
         sample_clk_hz=source.sample_clk_hz(),
@@ -889,8 +893,8 @@ def _drainer_loop(source: DataSource, hub: _Hub, stop: threading.Event,
                     sent_samples = batch.samples
                     seq += 1
                 else:
-                    logger.error("drainer: refusing SAMPLES batch — not "
-                                "broadcast (contract violation): %s", violation)
+                    refused_log["SAMPLES"].log(logger, logging.ERROR, "drainer: refusing SAMPLES batch — not "
+                                               "broadcast (contract violation): %s", violation)
             if batch.annotations:
                 payload = _annotations_payload(seq, batch.annotations)
                 violation = guard.check(proto.TAG_ANNOTATIONS, payload)
@@ -905,8 +909,8 @@ def _drainer_loop(source: DataSource, hub: _Hub, stop: threading.Event,
                     sent_annotations = batch.annotations
                     seq += 1
                 else:
-                    logger.error("drainer: refusing ANNOTATIONS batch — not "
-                                "broadcast (contract violation): %s", violation)
+                    refused_log["ANNOTATIONS"].log(logger, logging.ERROR, "drainer: refusing ANNOTATIONS batch — not "
+                                                   "broadcast (contract violation): %s", violation)
             # Fold into the keyframe state ONLY what was actually sent (DS-P3.66).
             hub.note_state(sent_samples, sent_annotations)
             if events_hub is not None:
@@ -922,8 +926,8 @@ def _drainer_loop(source: DataSource, hub: _Hub, stop: threading.Event,
                     if events_hub is not None:
                         events_hub.publish_edge_frame(frame)
                 else:
-                    logger.error("drainer: refusing EDGE_EVENTS batch — not "
-                                "broadcast (contract violation): %s", violation)
+                    refused_log["EDGE_EVENTS"].log(logger, logging.ERROR, "drainer: refusing EDGE_EVENTS batch — not "
+                                                   "broadcast (contract violation): %s", violation)
     except Exception as exc:  # noqa: BLE001 - single owner; log and let the daemon exit
         logger.error("drainer loop error: %s", exc)
         if events_hub is not None:
@@ -1076,6 +1080,9 @@ class _EventHub:
         self._lock = threading.Lock()
         self._subs: set = set()
         self._last_ts_ns = 0
+        # DS-P2.445: publish failures can repeat on every batch; rate-limited per site.
+        self._ann_fail_log = LogRateLimiter()
+        self._edge_fail_log = LogRateLimiter()
 
     def register(self, sub: _EventSubscriber) -> None:
         with self._lock:
@@ -1105,7 +1112,7 @@ class _EventHub:
         try:
             self._publish(subs, (self.encoder.annotation(a) for a in annotations))
         except Exception as exc:  # noqa: BLE001 - see class docstring
-            logger.error("events lane: annotation batch not published: %s", exc)
+            self._ann_fail_log.log(logger, logging.ERROR, "events lane: annotation batch not published: %s", exc)
 
     def publish_edge_frame(self, frame) -> None:
         """publish_edges for one data_source.EdgeWireFrame. A native frame's
@@ -1126,7 +1133,7 @@ class _EventHub:
         try:
             self._publish(subs, self.encoder.edges(words, anchor_ns))
         except Exception as exc:  # noqa: BLE001 - see class docstring
-            logger.error("events lane: edge batch not published: %s", exc)
+            self._edge_fail_log.log(logger, logging.ERROR, "events lane: edge batch not published: %s", exc)
 
     def publish_session(self, kind: str, **body) -> None:
         with self._lock:

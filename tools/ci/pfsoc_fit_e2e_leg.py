@@ -3,12 +3,12 @@
 """The CI leg that runs the PolarFire fit e2e guard unskipped (DS-T3.39).
 
 tools/tests/test_pfsoc_fit_e2e_ds_p2_151.py needs DS_P2_151_E2E_IMPL=1,
-Microchip Libero SoC 2025.2 at the tool_path declared in
-targets/pfsoc_datalogger.yml, and the FlexLM daemon on 1702@localhost. Without
+Microchip Libero SoC 2025.2 where rr finds it (LIBERO_DIR, the EDA registry, PATH or
+install discovery; a hardware.tool_path in the target wins), and the FlexLM daemon on 1702@localhost. Without
 DS_P2_151_E2E_IMPL=1 it skips, and containerised desk-checks does not carry
 Libero. This leg:
 
-1. verifies that rr is on PATH and the Libero binary declared in
+1. verifies that rr is on PATH and that the Libero binary rr resolves for
    targets/pfsoc_datalogger.yml exists;
 2. runs tools/tests/test_pfsoc_fit_e2e_ds_p2_151.py with DS_P2_151_E2E_IMPL=1
    and 1702@localhost in LM_LICENSE_FILE while preserving the checkout's
@@ -43,9 +43,45 @@ FIT_E2E_TESTS = (
 )
 
 
-def libero_binary(target: Path = TARGET) -> Path:
-    cfg = yaml.safe_load(target.read_text(encoding="utf-8"))
-    return Path(cfg["hardware"]["tool_path"]) / "Designer" / "bin64" / "libero"
+_RR_LOOKUP = (
+    "import sys, yaml\n"
+    "from sdk.api.tools import resolve_tool_binary\n"
+    "cfg = yaml.safe_load(open(sys.argv[1], encoding='utf-8')) or {}\n"
+    "print(resolve_tool_binary('libero', config=cfg) or '')\n"
+)
+
+
+def _rr_libero(cfg: dict, target: Path = TARGET) -> Path | None:
+    """rr's own lookup for the Libero launcher (hardware.tool_path, LIBERO_DIR, the EDA registry, PATH, install
+    discovery), run by the interpreter of the rr on PATH from the repository root, the way `rr synth run` runs.
+    None only when that lookup ran and found none; RuntimeError when it cannot run (fail closed)."""
+    rr = shutil.which("rr")
+    try:
+        first = Path(rr).read_text(encoding="utf-8", errors="replace").splitlines()[0] if rr else ""
+    except OSError:
+        first = ""
+    py = first[2:].strip().split()[0] if first.startswith("#!") and first[2:].strip() else ""
+    if not py or "python" not in Path(py).name:
+        raise RuntimeError(f"Libero binary not found: rr's lookup could not run (no Python interpreter for rr={rr})")
+    res = subprocess.run([py, "-c", _RR_LOOKUP, str(target)], cwd=ROOT, capture_output=True, text=True,
+                         errors="replace", timeout=300)
+    if res.returncode != 0:
+        raise RuntimeError(f"Libero binary not found: rr's lookup failed (rc {res.returncode}): {res.stderr[-400:]}")
+    found = res.stdout.strip().splitlines()[-1].strip() if res.stdout.strip() else ""
+    return Path(found) if found else None
+
+
+def libero_binary(target: Path = TARGET) -> Path | None:
+    """The Libero launcher rr would run for *target*, looked up the way rr does: a target-level hardware.tool_path
+    (a user's own override) first when it holds Libero, else rr's lookup, which rejects a tool_path without Libero
+    and continues. The shipped target pins no install (DS-P1.138). None when nothing is found."""
+    cfg = yaml.safe_load(target.read_text(encoding="utf-8")) or {}
+    tool_path = (cfg.get("hardware") or {}).get("tool_path")
+    if tool_path:
+        pinned = Path(tool_path) / "Designer" / "bin64" / "libero"
+        if pinned.is_file():
+            return pinned
+    return _rr_libero(cfg, target)
 
 
 def check_prerequisites(target: Path = TARGET) -> tuple[str, Path]:
@@ -53,8 +89,9 @@ def check_prerequisites(target: Path = TARGET) -> tuple[str, Path]:
     if rr is None:
         raise RuntimeError("rr CLI not on PATH")
     libero = libero_binary(target)
-    if not libero.is_file():
-        raise RuntimeError(f"Libero binary not found at {libero}")
+    if libero is None or not libero.is_file():
+        raise RuntimeError(f"Libero binary not found (rr's lookup: {libero}; set LIBERO_DIR to the Libero_SoC "
+                           "install)")
     return rr, libero
 
 

@@ -30,6 +30,7 @@ from .native import edge_frames as native_edge_frames
 from .jtag_reassembler import JtagReassembler
 from .can_reassembler import CanReassembler
 from .enable_arbiter import EnableArbiter
+from .durable_log import LogRateLimiter
 
 if TYPE_CHECKING:
     from .ring_irq import RingIrq
@@ -1337,6 +1338,8 @@ class DdrRingDataSource:
         self._poll_period_s = float(poll_period_s)
         self._duration_s = float(duration_s)
         self._write_back_read_ptr = bool(write_back_read_ptr)
+        # DS-P2.445: the RING_READ_PTR write-back warning can repeat on every tick; rate-limited.
+        self._read_ptr_log = LogRateLimiter()
         self._clock = clock or time.monotonic
         # DS-P3.60: optional ring-watermark IRQ. When set, each tick waits up to
         # poll_period on the IRQ instead of a blind sleep — so a producer burst
@@ -1887,7 +1890,8 @@ class DdrRingDataSource:
                 self._regbank.write_u32(Regs.RING_READ_PTR,
                                         self._read_byte_ofs & 0xFFFFFFFF)
             except Exception as exc:
-                logger.warning("RING_READ_PTR write-back failed: %s", exc)
+                # DS-P2.445: runs on every tick while the write keeps failing, and each logged line is fsynced.
+                self._read_ptr_log.log(logger, logging.WARNING, "RING_READ_PTR write-back failed: %s", exc)
 
         self._tick_index += 1
         return batch
@@ -2003,6 +2007,9 @@ class EyeSweepDataSource:
         self._eye_margin_ui = eye_margin_ui
         self._mf_pos = 0
         self._mf_results: list = []
+        # DS-P2.445: per-call-site limiters for the per-cell / per-frequency failure warnings.
+        self._measure_log = LogRateLimiter()
+        self._scan_log = LogRateLimiter()
 
     # ── DataSource protocol ──────────────────────────────────────────────
     def sample_clk_hz(self) -> int:
@@ -2033,8 +2040,9 @@ class EyeSweepDataSource:
                                     err_count=0, bit_count=0, locked=False,
                                     freq_hz=freq.hz)
         except Exception as exc:                  # a transient bus glitch is non-fatal
-            logger.warning("eye-scan: measure(f=%d phi=%d) failed: %s",
-                           freq.sel, phase, exc)
+            # DS-P2.445: one per cell while the engine keeps failing; rate-limited.
+            self._measure_log.log(logger, logging.WARNING, "eye-scan: measure(f=%d phi=%d) failed: %s",
+                                  freq.sel, phase, exc)
             point = zs_msg.EyePoint(freq_sel=freq.sel, phase_sel=phase,
                                     err_count=0, bit_count=0, locked=False,
                                     freq_hz=freq.hz)
@@ -2118,7 +2126,8 @@ class EyeSweepDataSource:
         try:
             scan = self._driver.scan_phase(freq, aggressor=self._aggressor)
         except Exception as exc:                  # a wedged PS/engine is non-fatal
-            logger.warning("eye max-freq: scan(f=%d) failed: %s", freq.sel, exc)
+            # DS-P2.445: one per frequency while the engine keeps failing; rate-limited.
+            self._scan_log.log(logger, logging.WARNING, "eye max-freq: scan(f=%d) failed: %s", freq.sel, exc)
             scan = None
 
         if scan is not None:

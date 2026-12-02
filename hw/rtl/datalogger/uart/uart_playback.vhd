@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : uart_playback.vhd
 -- Project    : deepskopion
@@ -9,7 +11,7 @@
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: UART Datalogger. Reproduces a stored
 --              sequence of UART frames based on distance input.
@@ -22,10 +24,10 @@
 -------------------------------------------------------------------------------
 
 
-library IEEE;
-use IEEE.STD_LOGIC_1164.all;
-use IEEE.NUMERIC_STD.all;
-use IEEE.MATH_REAL.all;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 library tich;
 use tich.uart_pkg.all;
@@ -49,7 +51,7 @@ entity uart_playback is
     FULL      : out std_logic;
     WAVE      : out t_wave
     );
-end uart_playback;
+end entity uart_playback;
 
 architecture rtl of uart_playback is
 
@@ -77,7 +79,6 @@ architecture rtl of uart_playback is
   -- signal fifoPbDataCnt    : std_logic_vector(G_FIFO_DEPTH-1 downto 0); -- Not used
 
   signal level_r          : std_logic := '0';
-  signal distance_r       : std_logic_vector(G_DIST_WIDTH-1 downto 0) := (others => '0');
 
   signal timeStampOut     : std_logic_vector(C_TIMESTAMP_WIDTH-1 downto 0);
   signal distanceOut      : unsigned(G_DIST_WIDTH-1 downto 0);
@@ -171,11 +172,11 @@ begin
         level_r       <= '1';
       end if;
     end if;
-  end process;
+  end process pr_playback;
 
   WAVE.level     <= level_r;
   WAVE.timestamp <= timeStampOut;
   EMPTY          <= idle_r;
   FULL           <= fifoPbAlmostFull;
 
-end rtl;
+end architecture rtl;

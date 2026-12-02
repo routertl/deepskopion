@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import public_artifact_hygiene as H  # noqa: E402
 from target_files import BENCH_DIR, bench_target_files  # noqa: E402
+from export_inputs import private_tree_only  # noqa: E402  (DS-P1.136)
 
 #: Whole test files DS-P1.103 drops (their every test has a bench subject). The *_bench.py siblings are found
 #: by name.
@@ -80,6 +81,10 @@ INDIRECT_SUBJECT = {
     # (the bench CTU targets); the products bind the stub, whose generic is unused.
     "sw/linux/tests/test_ctucanfd_ntxbufs_patch_ds_p2_67.py::test_de25_keeps_the_core_default":
         "CTU core TX-buffer generic (bench CTU targets only)",
+    # Its subject is sw/linux/stage_tftp_deploy.sh, the bench TFTP stage script that the export drops (DS-P2.442).
+    "tools/tests/test_active_target_ds_p2_336_bench.py::"
+    "test_the_tftp_stage_script_defaults_its_slot_through_the_helper":
+        "bench TFTP stage script (sw/linux/stage_tftp_deploy.sh, dropped from the export)",
 }
 
 
@@ -244,6 +249,8 @@ def _entity_refs(path: str, names: set[str]) -> list[str]:
 def test_no_public_test_names_a_dropped_entity():
     # DS-P2.300: a public test that elaborates a testbench the export drops cannot run on the export, even when it
     # names the testbench by entity rather than by path.
+    # DS-P1.136: the guard reads the dropped VHDL files themselves, which the public export does not carry.
+    private_tree_only("bench/sim/tb_ctu_two_node.vhd")
     names = _dropped_only_entities()
     assert names, "no dropped-only VHDL entity found: the guard has nothing to look for"
     hits = [h for p in _public_test_files() if p not in ALLOWED_BENCH_PATHS for h in _entity_refs(p, names)]

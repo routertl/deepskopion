@@ -563,21 +563,26 @@ def test_every_declared_check_has_a_removal_case():
     ("4.9.3", False), ("5.0.0", False), ("5.1.0", False), ("5.2.0", False),
     ("5.2.9", False), ("5.3.0", False), ("5.3.2", False), ("5.4.0", False),
     ("5.4.9", False), ("5.5.0", False), ("5.5.1", False), ("5.6.0", False),
-    ("5.6.1", False), ("5.7.0", True), ("5.7.1", True), ("6.0.0", True),
+    ("5.6.1", False), ("5.7.0", False), ("5.7.1", False), ("5.8.0", True),
+    ("5.8.1", True), ("6.0.0", True),
 ])
 def test_the_routertl_floor_is_the_first_release_that_reads_per_target_locks(version, ok):
-    """RTL-P1.321: 5.7.0 is the published release DeepSkopion 0.1.0 is verified
-    against (RTL-D.419's principle, its version superseded). It contains the
+    """DS-P2.391: 5.8.0 is the first published release with RTL-P2.2595 (v5.8.0 =
+    fc0ae1a contains 48b620a1), so the CAN FD target locks no longer list the
+    tracked default-mix datalogger_config_pkg.vhd and the locks are written by
+    5.8.0 (DS-P2.347: every lock's sdk.version equals the floor). It contains
+    RTL-P1.321's 5.7.0 (the release
+    DeepSkopion 0.1.0 was first verified against, RTL-D.419's principle) and the
     earlier floors: RTL-D.419's 5.6.0, DS-P1.101's 5.5.0, the first
     published release that reads the per-target locks (targets/<t>.routertl.lock,
     DS-P2.287; 5.3.0 and 5.4.0 report a root-lock stub), and 5.3.0 (hps_regen,
     DS-P1.85). Anything older is refused, and the refusal says what valid
     input looks like."""
     d = P.load_declaration()
-    assert d["routertl"]["min"] == "5.7.0"
+    assert d["routertl"]["min"] == "5.8.0"
     result = P._check_routertl(P.Probe(routertl_version=version), d, _ROOT)
     assert result.ok is ok
-    assert result.requirement == "routertl >= 5.7.0"
+    assert result.requirement == "routertl >= 5.8.0"
 
 
 # ---------------------------------------------------------------------------

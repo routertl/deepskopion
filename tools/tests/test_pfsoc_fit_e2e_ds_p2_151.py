@@ -36,14 +36,18 @@ import subprocess
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "targets" / "pfsoc_datalogger.yml"
 
 
-def _cfg() -> dict:
-    return yaml.safe_load(TARGET.read_text(encoding="utf-8"))
+def _libero() -> Path | None:
+    """The Libero launcher rr resolves for the target (DS-P1.138: the target pins no install)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pfsoc_fit_e2e_leg", ROOT / "tools/ci/pfsoc_fit_e2e_leg.py")
+    leg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(leg)
+    return leg.libero_binary(TARGET)
 
 
 @pytest.mark.skipif(
@@ -54,8 +58,8 @@ def test_pfsoc_fit_reaches_constrained_timing() -> None:
     rr = shutil.which("rr")
     if rr is None:
         pytest.skip("rr CLI not on PATH")
-    libero = Path(_cfg()["hardware"]["tool_path"]) / "Designer" / "bin64" / "libero"
-    if not libero.exists():
+    libero = _libero()
+    if libero is None or not libero.exists():
         pytest.skip(f"Libero not installed at {libero}")
     env = os.environ.copy()
     env.setdefault("LM_LICENSE_FILE", "1702@localhost")

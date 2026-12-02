@@ -88,7 +88,7 @@ BR2_PACKAGE_TAR=y
 
 # DS-P3.103: CAN userspace for the on-silicon fabric-loopback validation.
 # cansend/candump (can-utils) + the FULL iproute2 `ip` — busybox's `ip` cannot
-# configure `type can bitrate`, which BRING_UP_CAN.md checkpoint B needs to bring
+# configure `type can bitrate`, which the CAN fabric-loopback check needs to bring
 # can0/can1 up at 250 kbit and drive a can0->can1 frame across the fabric wired-AND.
 BR2_PACKAGE_CAN_UTILS=y
 BR2_PACKAGE_IPROUTE2=y

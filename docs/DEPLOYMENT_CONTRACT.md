@@ -69,6 +69,11 @@ Telling source from artefact, for any file under the overlay: tracked by git = s
 
 <!-- END GENERATED -->
 
+S99 starts the daemon with `--log-file`, so the daemon writes `/var/log/deepskopion-stream.log` itself and
+fsyncs each line before it goes on; S99 syncs its own lines too. Measured on the DE25 only: 8 power cuts,
+1.30-1.63 s or 31.80-31.96 s after a consumer closed its connection, each left the log's earlier content
+unchanged and its last line written. The Zybo Z7-20 and the PolarFire kit have not been measured this way.
+
 ### Bench targets and tool images
 
 The targets above are the shipped products. Bench targets declare their boot

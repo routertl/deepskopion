@@ -4,14 +4,18 @@ Preconditions: [Host setup](host_setup.md), and RouteRTL installed with the clon
 
 Built from an unpacked archive (no git history), the bitstream carries no build stamp in USR_ACCESS, so `rr hw bit-sha` cannot confirm on the board that it runs this build; a build from the clone carries the stamp.
 
-The build runs Vivado 2024.1, so put it on `PATH` and set `XILINX_VIVADO` first, in the shell that runs the steps below. After a standard install, the installer's script does both:
+The build runs Vivado 2024.1, so put it on `PATH` and set `XILINX_VIVADO` first, in the shell that runs the steps below.
+
+`INSTALL_DIR` below is the directory that holds the `Vivado/2024.1` folder: the directory chosen in the Vivado installer, `/tools/Xilinx` by default. It is the directory for which `ls "$INSTALL_DIR/Vivado/2024.1/settings64.sh"` lists the file. When it is not known, `find / -path '*/Vivado/2024.1/settings64.sh' 2>/dev/null` prints that file's path; `INSTALL_DIR` is the part before `/Vivado/2024.1/settings64.sh`.
+
+After a standard install, the installer's script does both:
 
 ```bash
 INSTALL_DIR=/path/to/xilinx-install   # the directory Vivado was installed into
 source "$INSTALL_DIR/Vivado/2024.1/settings64.sh"
 ```
 
-An install copied to another directory, rather than installed there, keeps the original directory inside `settings64.sh`, so that script points at the wrong place. Set the two variables directly instead; no vendor file needs editing:
+An install copied to another directory, rather than installed there, keeps the original directory inside `settings64.sh`, so that script points at the wrong place. Set the two variables directly instead, with `INSTALL_DIR` the directory the copy holds `Vivado/2024.1` in; no vendor file needs editing:
 
 ```bash
 INSTALL_DIR=/path/to/vivado-copy   # the directory the install was copied to

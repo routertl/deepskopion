@@ -28,6 +28,7 @@ from cocotb.triggers import RisingEdge, ClockCycles
 import routertl_core as _rrc
 sys.path.insert(0, str(Path(_rrc.__file__).resolve().parents[1] / "sim" / "cocotb"))
 from engine.simulation import run_simulation   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl" / "datalogger" / "can" / "can_bit_timing.vhd"
@@ -75,6 +76,7 @@ async def _setup(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-14")
 async def edge_starved_data_run_no_slip(dut):
     """Forced resync anchors an edge-starved fast run; zero slip (CAN-REQ-14)."""
     rec = await _setup(dut)

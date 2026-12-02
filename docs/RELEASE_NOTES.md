@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-Facts verified against `9228d526` on 2026-11-24.
+Facts verified against `cfecf511` on 2026-12-02.
 
 Deepskopion decodes traffic from several buses at once in the FPGA fabric, stamps every record from one hardware counter, and streams the records over TCP from a Linux daemon on the board.
 
@@ -13,10 +13,10 @@ One target per FPGA vendor:
 | Board | Target | Device | Toolchain | Status |
 |---|---|---|---|---|
 | Digilent Zybo Z7-20 | `zybo_datalogger` | AMD Zynq-7000 `xc7z020clg400-1` | Vivado 2024.1 | Supported |
-| Terasic DE25 | `de25_datalogger` | Altera Agilex 5 | Quartus Prime Pro 25.3.1 | Supported |
+| Terasic DE25 | `de25_datalogger` | Altera Agilex 5 | Quartus Prime Pro 25.3.1 | Preview |
 | Microchip PolarFire SoC Discovery Kit | `pfsoc_datalogger` | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC 2025.2 | Preview |
 
-### Default data logger mix
+### Default data logger configuration
 
 Each target builds the same nine data loggers, read on the board's external header pins.
 
@@ -25,10 +25,10 @@ Each target builds the same nine data loggers, read on the board's external head
 | UART | 2 | UART 12, UART 13 |
 | I2C | 2 | I2C 4, I2C 5 |
 | SPI | 1 | SPI 8 |
-| CAN | 1 | CAN 20 |
+| CAN (classic CAN and CAN FD) | 1 | CAN 20 |
 | Edge | 3 | Edge 1, Edge 2, Edge 3 |
 
-Other mixes, including QSPI and JTAG data loggers, are built with the configurator ([Data logger combination](getting_started/datalogger_mix.md)).
+Other configurations, including QSPI and JTAG data loggers, are built with the configurator ([Data logger configuration](getting_started/datalogger_mix.md)).
 
 ### Board-alone self-test
 
@@ -40,7 +40,7 @@ The default targets generate bus traffic for six of the nine data loggers, so th
 
 | Item | Version |
 |---|---|
-| RouteRTL | `routertl 5.7.0`, installed from PyPI |
+| RouteRTL | `routertl 5.8.0`, installed from PyPI |
 | Python | `>= 3.11, < 3.15` |
 | RouteWave | `2.4.0` |
 | Vivado (Zybo Z7-20) | `2024.1`, ML Standard or ML Enterprise |
@@ -53,18 +53,27 @@ The default targets generate bus traffic for six of the nine data loggers, so th
 | Board | Tested |
 |---|---|
 | Zybo Z7-20 | The image built by the README steps at `87d88829` (2026-11-24) boots from the microSD card, runs Python 3.12 and the capture daemon, and streams `wave_stream_v1`. The board-alone traffic of all six reachable data loggers decodes exactly: UART 12, I2C 4 and SPI 8 annotations; Edge 1 (the 4-edge vector, 200 / 320 / 280 ns), Edge 2 (the I2C write A0 AB CD 3E with four ACKs) and Edge 3 (SPI MOSI DE AD BE EF, MISO A5 5A C3 3C), decoded from the edge words. Evidence `79ad423a`. The same captures passed on the image built at `8b9dc7b5` (2026-11-18), evidence `b23c67ed`. |
-| Zybo Z7-20 | The FPGA build follows the README with `routertl 5.7.0` from PyPI in a fresh virtual environment: every step through the bitstream exits 0 and the host check passes 13 of 13. The Linux image and board steps were not part of that run. |
+| Zybo Z7-20 | The FPGA build follows the README with `routertl 5.8.0` from PyPI on a second machine, in a fresh virtual environment with a fresh home directory: every step through the bitstream exits 0, with post-route WNS +0.112 ns and WHS +0.013 ns (clone at `6b8274e`, 2026-12-01). The Linux image and board steps were not part of that run. |
+| Zybo Z7-20 | The image built at `ca435af2` with `routertl 5.8.0` from PyPI boots from the microSD card and streams `wave_stream_v1`; the FPGA's USR_ACCESS read-back matches the built bitstream, every status record names the build, and the board-alone UART, I2C, SPI and Edge captures decode with 0 decode errors (2026-12-01). |
+| Zybo Z7-20 | The release source at `cfecf511`, built on a second machine from a fresh clone with `routertl 5.8.0` from PyPI and only the README's environment settings: every step through the bitstream exits 0, with post-route WNS +0.144 ns and WHS +0.022 ns. That bitstream, on a microSD card with the Linux files built at `ca435af2`, boots on the board and streams `wave_stream_v1`; the FPGA's USR_ACCESS read-back matches the bitstream, every status record names the release build, and the board-alone UART, I2C, SPI and Edge captures decode with 0 decode errors and 0 error annotations (2026-12-02). |
+| Zybo Z7-20 | A bench image that adds two CAN FD controllers to the data logger design, built at `2b50f7ef`, on 2026-11-26: the two controllers exchange frames on the board's CAN bus while the board-alone UART, SPI and I2C traffic runs, and RouteWave 2.7.0 decodes all four live. The last frame of the recording (`docs/images/live_capture.gif`) shows the Datalogger counters UART 104, SPI 143, I2C 63, CAN 731 and CANFD 25, and a CAN FD frame with extended identifier 0x1F000001 and 8 data bytes. |
 | DE25 | A fresh clone at `8ce1c03d` with `routertl 5.6.0` from PyPI in a clean virtual environment builds the image, programs the board, boots Linux from the microSD card and streams `wave_stream_v1` from the capture daemon. The board-alone UART, I2C, SPI and Edge captures decode exactly and RouteWave 2.5.3 accepts each stream. The run sets `RR_NO_CONFINE_HINT=1`, because without it `rr` under an unconfined board lease prints a hint on standard output ahead of its `--json` output. Evidence `ea429091`. |
+| DE25 | The FPGA image built at `ca435af2` with `routertl 5.8.0` from PyPI (timing met), programmed onto the board with the microSD card built at `380daeb1`, streams `wave_stream_v1`; the board-alone UART, I2C, SPI and Edge captures decode with 0 decode errors and 0 error annotations, and every status record names the build (2026-12-01). |
+| DE25 | The FPGA image and the microSD card, both built at `ca435af2` with `routertl 5.8.0` from PyPI: the board boots Linux from the card and streams `wave_stream_v1`, every status record names the build, and the board-alone UART, I2C, SPI and Edge captures decode with 0 decode errors and 0 error annotations (2026-12-02). |
+| DE25 | The release source at `cfecf511`, built on a second machine from a fresh clone with `routertl 5.8.0` from PyPI and only the README's environment settings: every step through the FPGA image exits 0, with timing met (WNS +4.331 ns) (2026-12-02). |
 | PolarFire SoC Discovery Kit | Linux boots, the capture daemon runs, and the self-test traffic of all six board-alone data loggers decodes exactly: UART, I2C and SPI annotations, and the three edge vectors, including SPI MOSI DE AD BE EF and MISO A5 5A C3 3C (2026-11-19). |
+| PolarFire SoC Discovery Kit | The FPGA image built at `ca435af2` with `routertl 5.8.0` from PyPI (timing met: 0 setup and 0 hold violations), programmed onto the kit with the microSD card built at the same commit: 4 of 4 cold boots reach the capture daemon, every status record names the build, and the board-alone UART, I2C, SPI and Edge captures decode with 0 decode errors and 0 error annotations (2026-12-02). |
+
+The release source `cfecf511` differs from the source of the `ca435af2` board images only by three commits of style edits in the UART, I2C and QSPI data loggers. Their port and generic lists are unchanged, and the 47 simulation tests give the same verdicts at both commits.
 
 ### Known limitations
 
 | Area | Limitation |
 |---|---|
 | Self-test reach | Three of the nine default data loggers need external traffic (see Board-alone self-test). |
-| PolarFire SoC Discovery Kit | Preview target. At the first edge-logger enable after a cold power-on, the edge loggers recorded extra edges on the SPI MISO and MOSI lines around the transfer (2026-11-19 and 2026-11-24); the decoded SPI bytes were correct, and the nine repeat captures of 2026-11-19 showed none. A design change that clears the edge detector at enable is built and is not yet measured on the kit. |
-| PolarFire SoC Discovery Kit | On the kit used for testing, 2 of 6 cold boots stopped before the Linux shell; after a few minutes powered off, a new cold boot reached it. |
-| PolarFire SoC Discovery Kit | A build from a clone of the public repository is not tested. |
-| DE25 | A fresh clone built by the README steps with `routertl 5.7.0` from PyPI stopped after synthesis on 2026-11-23: the memory gate reported the 4 declared block RAMs as not confirmed for Altera. A fix in RouteRTL is pending. The board, programmed with an image the maintainers built, boots and streams (see Tested on the board). |
-| DE25 | Over a 2 s window the daemon drains the DDR ring at 19.4e6 to 20.1e6 B/s against a 20.0e6 B/s ring write (image built at `d2447f7e`, 2026-11-23). Over 65 s an earlier image (`2104e288`, 2026-11-11) drained 1.4e6 to 2.1e6 B/s less than the write, so a sustained full-rate write fills the 256 MiB ring after about 2 to 3 minutes; the 65 s measurement has not been repeated on the current drain code. |
-| JTAG data logger | Records no live traffic on the DE25 and the PolarFire SoC Discovery Kit, whose tops tie the tap it reads to constants. Not part of the default mix. |
+| PolarFire SoC Discovery Kit | Preview target. On fabrics built before commit `6a3cb558`, the `v0.1.0` tag included, the edge loggers recorded extra edges on the SPI MISO and MOSI lines around the transfer at the first edge-logger enable after a cold power-on (2026-11-19 and 2026-11-24); the decoded SPI bytes were correct, and the nine repeat captures of 2026-11-19 showed none. `6a3cb558` clears the edge detector at enable. On a fabric built at `10566e82`, two first enables after a cold power-on (2026-11-27) recorded the transfer's exact edge counts (SCLK 64, MOSI 16, MISO 20), no MISO edge outside the transfer and one MOSI edge outside it, within the one routing edge per line the check allows; in the same capture every board-alone data logger decoded exactly. |
+| PolarFire SoC Discovery Kit | On the kit used for testing, some cold boots of images built before this release stopped before the Linux shell: 2 of 6 on 2026-11-20 (fabrics built at `fa60b103` and `c5ee729e`), and between 0 of 12 and 6 of 24 in later series on the fabric built at `127adbea`. A power-off and a new cold boot reached the shell. The cause is not identified. The image built at `ca435af2` with `routertl 5.8.0` reached the capture daemon in 4 of 4 cold boots (2026-12-02). |
+| PolarFire SoC Discovery Kit | A build from a clone of the public repository is not tested. A build on a second machine, from a fresh clone of this release's source with `routertl 5.8.0` from PyPI and only the README's environment settings, completes through the bitstream with timing met (2026-12-02). |
+| DE25 | Over 2.6 to 2.8 s windows the daemon drains the DDR ring at 19.36e6 to 19.47e6 B/s against a 20.0e6 B/s ring write (image built at `2104e288`, 2026-11-11). Over 65 s the same image drained 1.36e6 B/s less than the write, so a sustained full-rate write fills the 256 MiB ring in about 3 minutes. |
+| CAN FD | Decoding of CAN FD frames is tested on the Zybo Z7-20 against CAN FD traffic generated inside the FPGA (see Tested on the board). Capture of a CAN FD signal from the external header pins is not tested. |
+| JTAG data logger | Records no live traffic on the DE25 and the PolarFire SoC Discovery Kit, whose tops tie the tap it reads to constants. Not part of the default configuration. |

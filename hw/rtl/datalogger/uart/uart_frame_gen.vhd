@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : uart_frame_gen.vhd
 -- Project    : deepskopion
@@ -9,7 +11,7 @@
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: uart_frame_gen, generates a frame from sampling the wave
 --              with the input baudrate
@@ -22,10 +24,10 @@
 -------------------------------------------------------------------------------
 
 
-library IEEE;
-use IEEE.STD_LOGIC_1164.all;
-use IEEE.NUMERIC_STD.all;
-use IEEE.MATH_REAL.all;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 library tich;
 use tich.uart_pkg.all;
@@ -55,11 +57,12 @@ entity uart_frame_gen is
     MSG_OUT   : out std_logic_vector(G_MSG_WIDTH-1 downto 0);
     MSG_VLD   : out std_logic
     );
-end uart_frame_gen;
+end entity uart_frame_gen;
 
 architecture rtl of uart_frame_gen is
 
-  constant C_UART_DEV_ID_UNS     : std_logic_vector(G_UART_ID_WIDTH-1 downto 0) := std_logic_vector(to_unsigned(G_UART_DEV_ID, G_UART_ID_WIDTH));
+  constant C_UART_DEV_ID_UNS     : std_logic_vector(G_UART_ID_WIDTH-1 downto 0) :=
+    std_logic_vector(to_unsigned(G_UART_DEV_ID, G_UART_ID_WIDTH));
   constant C_MAX_UART_BITS_WIDTH : integer := integer(ceil(log2(real(C_MAX_UART_BITS))));
   constant C_MAX_UART_MSG_CYCLES : integer := C_MAX_UART_BITS * 2**G_BR_CYCLES_WIDTH;
   -- constant C_MAX_UART_MSG_WIDTH  : integer := integer(ceil(log2(real(C_MAX_UART_MSG_CYCLES))));
@@ -96,7 +99,10 @@ architecture rtl of uart_frame_gen is
   constant C_CONFIG_MSG_WIDTH     : integer := C_MAX_UART_BITS_WIDTH + 1 + 1 + 1 + G_BR_CYCLES_WIDTH-3;
 
 
-  type t_fsm_uart_frame_gen is (IDLE, WAIT_START, SAMPLE_START_BIT, CHECK_START, SAMPLE_BITS, WAIT_STOP, CHECK_STOP, SAMPLE_PARITY, RESOLVE_PARITY, CHECK_PARITY, GENERATE_MSG, SEND_MSG_A, SEND_MSG_B, PAUSE);
+  type t_fsm_uart_frame_gen is (
+    IDLE, WAIT_START, SAMPLE_START_BIT, CHECK_START, SAMPLE_BITS, WAIT_STOP, CHECK_STOP,
+    SAMPLE_PARITY, RESOLVE_PARITY, CHECK_PARITY, GENERATE_MSG, SEND_MSG_A, SEND_MSG_B, PAUSE
+  );
   type t_uart_status is array (0 to C_NUM_UART_STATUS-1) of std_logic_vector(7 downto 0);
   type t_msg_out_mux is array (0 to C_MSG_MUX_SIZE-1) of std_logic_vector(G_MSG_WIDTH-1 downto 0);
 
@@ -137,7 +143,6 @@ architecture rtl of uart_frame_gen is
   signal firstParityCheck_n   : std_logic;
   signal parityFail_r         : std_logic := '0';
   signal parityFail_n         : std_logic;
-  signal match_r              : std_logic := '0';
   signal payloadA_r           : std_logic_vector(C_PAYLOAD_A_WIDTH-1 downto 0)                   := (others => '0');
   signal payloadA_n           : std_logic_vector(C_PAYLOAD_A_WIDTH-1 downto 0);
   signal payloadB_r           : std_logic_vector(C_PAYLOAD_B_WIDTH-1 downto 0) := (others => '0');
@@ -249,7 +254,9 @@ begin
           -- (no drop), advances the same cycle it is taken (no duplicate).
           statusIndex_n <= to_integer(unsigned(C_UART_CALIBRATION_DONE));
           msgIndex_n    <= C_MSG_CONFIG_INDEX;
-          uartConfig_n(C_CONFIG_MSG_WIDTH-1 downto 0)  <= BR_CYCLES(BR_CYCLES'left-4 downto 0) & '0' & STOP_BITS & parityType & hasParity & std_logic_vector(to_unsigned(NBITS, C_MAX_UART_BITS_WIDTH));
+          uartConfig_n(C_CONFIG_MSG_WIDTH-1 downto 0)  <= BR_CYCLES(BR_CYCLES'left-4 downto 0) & '0' & STOP_BITS
+                                                          & parityType & hasParity
+                                                          & std_logic_vector(to_unsigned(NBITS, C_MAX_UART_BITS_WIDTH));
           -- Standard valid/ready producer: hold msgVld until the transfer is
           -- actually taken (registered msgVld_r='1' AND OUT_RDY='1'), then drop
           -- valid the SAME cycle and advance. msgVld is registered, so leaving on
@@ -413,7 +420,7 @@ begin
       when others =>
         fsmUartFrameGen_n <= WAIT_START;
     end case;
-  end process;
+  end process pr_nsl_fsm;
 
   pr_reg_fsm : process(CLK)
   begin
@@ -459,11 +466,15 @@ begin
         onesCounter_r      <= (others => '0');
       end if;
     end if;
-  end process;
+  end process pr_reg_fsm;
 
-  msgOut(C_MSG_STATUS_INDEX)    <= C_UART_DEV_ID_UNS & C_UART_PACKET_STATUS_TYPE & timeStamp_r & C_UART_STATUS(statusIndex_r);
-  msgOut(C_MSG_PAYLOAD_A_INDEX) <= C_UART_DEV_ID_UNS & payloadType_r & timeStamp_r & payloadA_r;  -- Dynamic type for 9-bit
-  msgOut(C_MSG_PAYLOAD_B_INDEX) <= C_UART_DEV_ID_UNS & payloadType_r & timeStamp_r & C_PAYLOAD_B_ZERO_PAD & payloadB_r;  -- Kept for compatibility
+  msgOut(C_MSG_STATUS_INDEX)    <= C_UART_DEV_ID_UNS & C_UART_PACKET_STATUS_TYPE & timeStamp_r
+                                   & C_UART_STATUS(statusIndex_r);
+  -- Dynamic type for 9-bit
+  msgOut(C_MSG_PAYLOAD_A_INDEX) <= C_UART_DEV_ID_UNS & payloadType_r & timeStamp_r & payloadA_r;
+  -- Kept for compatibility
+  msgOut(C_MSG_PAYLOAD_B_INDEX) <= C_UART_DEV_ID_UNS & payloadType_r & timeStamp_r
+                                   & C_PAYLOAD_B_ZERO_PAD & payloadB_r;
 
 
   msgOut(C_MSG_CONFIG_INDEX)(31 downto 24)                   <= C_UART_DEV_ID_UNS & C_UART_PACKET_CONFIG_TYPE;
@@ -478,6 +489,6 @@ begin
     assert FALSE report "C_CONFIG_MSG_WIDTH : " & integer'image(C_CONFIG_MSG_WIDTH) severity NOTE;
   end generate GEN_DEBUG_TRACES;
 
-end rtl;
+end architecture rtl;
 
 

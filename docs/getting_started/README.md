@@ -8,5 +8,5 @@
 | [PolarFire SoC Discovery Kit](polarfire_soc_discovery.md) | Build, programming the fabric, the card image, attach RouteWave |
 | [First boot](first_boot.md) | Serial console, network address and SSH on the Zybo Z7-20 and the PolarFire SoC Discovery Kit |
 | [Self-test](self_test.md) | The data loggers that capture with the board alone, and their traffic sources |
-| [Data logger combination](datalogger_mix.md) | Choosing the data loggers of a build |
+| [Data logger configuration](datalogger_mix.md) | Choosing the data loggers of a build |
 | [Reading the stream](reading_the_stream.md) | A minimal Python client for the stream on port 7475 |

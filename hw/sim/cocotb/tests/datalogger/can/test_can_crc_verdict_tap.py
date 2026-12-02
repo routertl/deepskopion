@@ -21,6 +21,7 @@ DS_ROOT = Path(__file__).resolve().parents[6]
 RTL = DS_ROOT / "hw" / "rtl"
 sys.path.insert(0, str(DS_ROOT / "hw" / "sim" / "cocotb"))
 from can_bfm import CanBusBFM   # noqa: E402
+from sdk.cocotb_helpers import requires  # noqa: E402
 
 DEV_ID, NUM_TQ, PRESCALER = 20, 16, 4
 BIT_TIME = NUM_TQ * PRESCALER
@@ -45,6 +46,7 @@ async def setup(dut):
 
 
 @cocotb.test()
+@requires("CAN-REQ-19")
 async def crc_verdict_tap_exposes_cap_vs_computed(dut):
     await setup(dut)
     fired = []
