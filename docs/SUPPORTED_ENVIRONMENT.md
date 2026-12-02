@@ -230,8 +230,8 @@ no `build` block is refused by name.
 | Target | Board | Vendor tool | Status | Measured on silicon (2026-11-16, pre-registered gate) |
 |---|---|---|---|---|
 | `zybo_datalogger` | Digilent Zybo Z7-20 | Vivado 2024.1 | supported | booted from SD; `REGBANK_NUM_WORDS` = 7436, build identity `0x43B88FAA` |
-| `de25_datalogger` | Terasic DE25 | Quartus Prime Pro 25.3.1 with patch 1.02 | preview | `REGBANK_NUM_WORDS` = 7436, identity by the regbank stamp |
-| `pfsoc_datalogger` | Microchip PolarFire SoC Discovery Kit | Libero SoC 2025.2 | preview | `REGBANK_NUM_WORDS` = 7436 on 2 cold boots, build identity `0x43B88FAA`; the self-test capture is not yet verified on silicon |
+| `de25_datalogger` | Terasic DE25 | Quartus Prime Pro 25.3.1 with patch 1.02 | supported | `REGBANK_NUM_WORDS` = 7436, identity by the regbank stamp |
+| `pfsoc_datalogger` | Microchip PolarFire SoC Discovery Kit | Libero SoC 2025.2 | supported | `REGBANK_NUM_WORDS` = 7436 on 2 cold boots, build identity `0x43B88FAA` |
 
 ## What is NOT supported
 

@@ -164,7 +164,7 @@ def test_edge_fdd_states_no_unshipped_status():
 def test_edge_fdd_event_word_matches_rtl():
     rtl = _edge_rtl()
     # The RTL event word: '0' & S & F & E & TIMESTAMP resized to 24 bits.
-    assert "'0' & s_bit & f_bit & e_bit &" in rtl, "PRECONDITION: RTL event word changed"
+    assert "'0' & sBit & fBit & eBit &" in rtl, "PRECONDITION: RTL event word changed"
     assert "resize(unsigned(TIMESTAMP), 24)" in rtl, "PRECONDITION: RTL event word changed"
     hand = _edge_hand_text()
     for pattern in (r"(?i)\bextension\b", r"(?i)sub-(?:µ|u)s", r"0b01[01]",
@@ -197,7 +197,7 @@ def test_edge_fdd_does_not_remove_read_event():
 def test_edge_fdd_error_reporting_matches_rtl():
     rtl = _edge_rtl()
     assert re.search(r"ED_ERRORS\s*<=\s*\(0\s*=>", rtl), "PRECONDITION: RTL no longer drives ED_ERRORS(0)"
-    assert re.search(r"f_bit\s*<=\s*fifoEdAlmostFull", rtl), "PRECONDITION: RTL F bit source changed"
+    assert re.search(r"fBit\s*<=\s*fifoEdAlmostFull", rtl), "PRECONDITION: RTL F bit source changed"
     hand = _edge_hand_text()
     for pattern in (r"(?i)not driven", r"(?i)\bF\b`?\s*bit[^\n]{0,40}removed"):
         hit = re.search(pattern, hand)

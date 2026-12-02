@@ -55,7 +55,7 @@ Pull requests submitted without physical hardware execution evidence will not be
 We actively seek contributions in two primary areas:
 
 ### Additional FPGA SoC Board Ports
-Deepskopion is designed to be portable across FPGA vendors and SoC platforms. Targets today: the Digilent Zybo Z7-20 (supported), and the Terasic DE25 and the Microchip PolarFire SoC Discovery Kit (preview); the board table in [README.md](README.md#supported-boards) gives the measured status of each. We invite board targets for development platforms that engineers frequently use:
+Deepskopion is designed to be portable across FPGA vendors and SoC platforms. Targets today, all three supported: the Digilent Zybo Z7-20, the Terasic DE25 and the Microchip PolarFire SoC Discovery Kit; the board table in [README.md](README.md#supported-boards) gives the measured status of each. We invite board targets for development platforms that engineers frequently use:
 * Efinix Ti60 with the Sapphire RISC-V SoC
 * AMD/Xilinx Zynq UltraScale+ MPSoC boards (e.g. Ultra96-V2, ZCU102/104, Kria KV260/KR260)
 * Further Microchip PolarFire SoC boards (e.g. Icicle Kit)

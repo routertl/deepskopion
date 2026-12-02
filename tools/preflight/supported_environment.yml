@@ -300,8 +300,8 @@ traffic_source:
 # yes and no, `date`, `rr` and `evidence`. `rr` is the RouteRTL that ran the step, as `rr --version` printed it at
 # run time: a release ("5.7.0") or a bench checkout ("main <sha>"). Every new entry records it. "not recorded" marks
 # an older run whose version was not kept; it is allowed only on a preview target or one with `remeasure: pending`.
-# `status: supported` needs clean_clone_build yes on a release at or above routertl.min (owner ruling: DE25 and
-# PolarFire SoC stay preview until then). tools/tests/test_board_table_matches_declaration_ds_p1_130.py holds the
+# `status: supported` needs clean_clone_build yes on a release at or above routertl.min (owner ruling 2026-12-02:
+# DE25 and PolarFire SoC are supported on their routertl 5.8.0 clean-clone builds). tools/tests/test_board_table_matches_declaration_ds_p1_130.py holds the
 # README table to this block.
 targets:
   zybo_datalogger:
@@ -311,26 +311,31 @@ targets:
     evidence: >-
       silicon, 2026-11-16, pre-registered gate: the 43b88faa build booted from
       SD and read REGBANK_NUM_WORDS = 7436, build identity 0x43B88FAA (DS-P1.111)
-    # The three runs below predate the rr --version rule; they are re-measured (MC, 2026-11-28).
-    remeasure: pending
     verified:
       clean_clone_build:
         result: 'yes'
-        date: '2026-11-28'
-        rr: not recorded
+        date: '2026-12-02'
+        rr: 5.8.0
         evidence: >-
-          clean machine, the public README steps through the bitstream: sha256 0768fd8a..., WNS 0.169 ns,
-          no manual step
+          second machine, a fresh clone of ccb6d8f8 (the export of the release source cfecf511) with routertl 5.8.0
+          from PyPI and only the README environment settings: every step through the bitstream exits 0; bitstream sha256 7b392f8b...,
+          WNS +0.144 ns, WHS +0.022 ns, no manual step (DS-P1.70 release trial)
       boot:
         result: 'yes'
-        date: '2026-11-24'
-        rr: not recorded
-        evidence: the image built by the README steps at 87d88829 boots from the microSD card; build stamp 79ad423a
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          the bitstream built from ccb6d8f8 (the export of cfecf511), on a microSD card with the Linux files built
+          from f5343cdb (the export of ca435af2), boots; a new kernel and the capture daemon on 7475 at 18 s;
+          USR_ACCESS read-back 0x42526ECD matches the bitstream (pre-registered board run ZH-RC, DS-P1.70)
       decoded_capture:
         result: 'yes'
-        date: '2026-11-24'
-        rr: not recorded
-        evidence: the six board-alone data loggers decode exactly on the 87d88829 image; build stamp 79ad423a
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          board-alone UART, I2C, SPI and Edge captures: 0 decode errors, 0 error annotations, rtl_git_hash
+          ccb6d8f8 (the commit the bitstream was built from) in every capture (pre-registered board run ZH-RC,
+          DS-P1.70)
     build:
       platform: zybo-z7-20
       part: xc7z020clg400-1
@@ -340,30 +345,35 @@ targets:
   de25_datalogger:
     board: Terasic DE25
     tool: Quartus Prime Pro 25.3.1 with patch 1.02
-    status: preview
+    status: supported
     evidence: >-
       silicon, 2026-11-16, pre-registered gate: the 43b88faa build read
       REGBANK_NUM_WORDS = 7436, identity by the regbank stamp (DS-P1.111)
     verified:
       clean_clone_build:
-        result: 'no'
-        date: '2026-11-23'
-        rr: 5.7.0
+        result: 'yes'
+        date: '2026-12-02'
+        rr: 5.8.0
         evidence: >-
-          a fresh clone built by the README steps with routertl 5.7.0 from PyPI stops after synthesis: the memory
-          gate reports the 4 declared block RAMs as not confirmed for Altera (DS-P1.122)
+          second machine, a fresh clone of ccb6d8f8 (the export of the release source cfecf511) with routertl 5.8.0
+          from PyPI and only the README environment settings: every step through the FPGA image exits 0; sof sha256 a12927cf...,
+          timing met (WNS +4.331 ns), no manual step (DS-P1.70 release trial)
       boot:
         result: 'yes'
-        date: '2026-11-28'
-        rr: main 0afa1869e
-        evidence: the 430c25ea image programmed over JTAG boots Linux from the microSD card; daemon on 7475
-      decoded_capture:
-        result: 'no'
-        date: '2026-11-28'
-        rr: main 0afa1869e
+        date: '2026-12-02'
+        rr: 5.8.0
         evidence: >-
-          the I2C logger reports STRETCH_ERROR after an I2C then an SPI request on the d2447f7e card (DS-P1.133,
-          fixed in 380daeb1; a card built from it is not yet measured)
+          the FPGA image (hps.sof a802f5a5) and the microSD card (b0566cc1), both built from f5343cdb (the export
+          of ca435af2) with routertl 5.8.0: Linux boots from the card and the capture daemon answers on 7475 31 s after programming
+          (pre-registered board run EH, DS-P1.134)
+      decoded_capture:
+        result: 'yes'
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          board-alone UART, I2C, SPI and Edge captures: 0 decode errors, 0 error annotations, rtl_git_hash
+          f5343cdb (the commit the image was built from) in every status record (pre-registered board run EH,
+          DS-P1.134)
     build:
       platform: de25-standard
       part: A5ED013BB32AE4SCS
@@ -377,25 +387,35 @@ targets:
   pfsoc_datalogger:
     board: Microchip PolarFire SoC Discovery Kit
     tool: Libero SoC 2025.2
-    status: preview
+    status: supported
     evidence: >-
       silicon, 2026-11-16, pre-registered gate: the 43b88faa build read
       REGBANK_NUM_WORDS = 7436 on 2 cold boots, build identity 0x43B88FAA
-      (DS-P1.111); the self-test capture is not yet verified on silicon, so the
-      target is a preview
+      (DS-P1.111)
     verified:
       clean_clone_build:
-        result: not measured
+        result: 'yes'
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          second machine, a fresh clone of ccb6d8f8 (the export of the release source cfecf511) with routertl 5.8.0
+          from PyPI and only the README environment settings: every step through the programming job exits 0; job sha256 80619805...,
+          timing met, no manual step (DS-P1.70 release trial)
       boot:
         result: 'yes'
-        date: '2026-11-19'
-        rr: not recorded
-        evidence: Linux boots and the capture daemon runs
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          the fabric (job afd3711c) and the microSD card (8c1d01f5), both built from f5343cdb (the export of
+          ca435af2) with routertl 5.8.0:
+          4 of 4 cold boots reach the capture daemon (pre-registered board run PH, DS-P1.134)
       decoded_capture:
         result: 'yes'
-        date: '2026-11-19'
-        rr: not recorded
-        evidence: the six board-alone data loggers decode exactly (UART, I2C, SPI, the three edge vectors)
+        date: '2026-12-02'
+        rr: 5.8.0
+        evidence: >-
+          board-alone UART, I2C, SPI and Edge captures on all 4 boots: 0 decode errors, rtl_git_hash f5343cdb (the
+          commit the fabric was built from) in every status record (pre-registered board run PH, DS-P1.134)
     build:
       platform: polarfire-soc-discovery
       part: MPFS095T-1FCSG325E

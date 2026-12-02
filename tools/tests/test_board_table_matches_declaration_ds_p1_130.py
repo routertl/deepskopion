@@ -13,7 +13,7 @@ Rules on the declaration itself:
   evidence;
 - "not recorded" only on a preview target or one marked `remeasure: pending`;
 - `status: supported` only when clean_clone_build is yes on a release at or above routertl.min, or the target is
-  marked `remeasure: pending` (owner ruling: DE25 and PolarFire SoC stay preview until then).
+  marked `remeasure: pending`.
 """
 from __future__ import annotations
 
@@ -139,15 +139,20 @@ def test_the_other_status_tables_name_the_declared_status():
 def test_a_disagreement_is_reported():
     decl = declaration()
     rows = readme_rows(README.read_text(encoding="utf-8"))
-    rows["de25_datalogger"]["Status"] = "Supported"
+    rows["de25_datalogger"]["Status"] = "Preview"
     rows["pfsoc_datalogger"]["Boot"] = "yes, 2026-11-19, rr 5.7.0"
     found = table_problems(decl, rows)
     assert any("de25_datalogger: README status" in p for p in found)
     assert any("pfsoc_datalogger: README Boot" in p for p in found)
+    # The planted states do not depend on the live declaration: a supported target whose clean-clone build is a
+    # "no", a boot run on an unparsable rr, and a supported target with "rr not recorded" and no remeasure flag.
     bad = declaration()
     bad["targets"]["de25_datalogger"]["status"] = "supported"
+    bad["targets"]["de25_datalogger"]["verified"]["clean_clone_build"] = {
+        "result": "no", "date": "2026-11-23", "rr": "5.7.0", "evidence": "planted"}
     bad["targets"]["pfsoc_datalogger"]["verified"]["boot"]["rr"] = "5.7"
-    bad["targets"]["zybo_datalogger"].pop("remeasure")
+    bad["targets"]["zybo_datalogger"].pop("remeasure", None)
+    bad["targets"]["zybo_datalogger"]["verified"]["boot"]["rr"] = "not recorded"
     found = rule_problems(bad)
     assert any(p.startswith("de25_datalogger: supported without") for p in found)
     assert any(p.startswith("pfsoc_datalogger.boot") for p in found)

@@ -13,8 +13,8 @@ One target per FPGA vendor:
 | Board | Target | Device | Toolchain | Status |
 |---|---|---|---|---|
 | Digilent Zybo Z7-20 | `zybo_datalogger` | AMD Zynq-7000 `xc7z020clg400-1` | Vivado 2024.1 | Supported |
-| Terasic DE25 | `de25_datalogger` | Altera Agilex 5 | Quartus Prime Pro 25.3.1 | Preview |
-| Microchip PolarFire SoC Discovery Kit | `pfsoc_datalogger` | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC 2025.2 | Preview |
+| Terasic DE25 | `de25_datalogger` | Altera Agilex 5 | Quartus Prime Pro 25.3.1 | Supported |
+| Microchip PolarFire SoC Discovery Kit | `pfsoc_datalogger` | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC 2025.2 | Supported |
 
 ### Default data logger configuration
 
@@ -71,7 +71,7 @@ The release source `cfecf511` differs from the source of the `ca435af2` board im
 | Area | Limitation |
 |---|---|
 | Self-test reach | Three of the nine default data loggers need external traffic (see Board-alone self-test). |
-| PolarFire SoC Discovery Kit | Preview target. On fabrics built before commit `6a3cb558`, the `v0.1.0` tag included, the edge loggers recorded extra edges on the SPI MISO and MOSI lines around the transfer at the first edge-logger enable after a cold power-on (2026-11-19 and 2026-11-24); the decoded SPI bytes were correct, and the nine repeat captures of 2026-11-19 showed none. `6a3cb558` clears the edge detector at enable. On a fabric built at `10566e82`, two first enables after a cold power-on (2026-11-27) recorded the transfer's exact edge counts (SCLK 64, MOSI 16, MISO 20), no MISO edge outside the transfer and one MOSI edge outside it, within the one routing edge per line the check allows; in the same capture every board-alone data logger decoded exactly. |
+| PolarFire SoC Discovery Kit | On fabrics built before commit `6a3cb558`, the `v0.1.0` tag included, the edge loggers recorded extra edges on the SPI MISO and MOSI lines around the transfer at the first edge-logger enable after a cold power-on (2026-11-19 and 2026-11-24); the decoded SPI bytes were correct, and the nine repeat captures of 2026-11-19 showed none. `6a3cb558` clears the edge detector at enable. On a fabric built at `10566e82`, two first enables after a cold power-on (2026-11-27) recorded the transfer's exact edge counts (SCLK 64, MOSI 16, MISO 20), no MISO edge outside the transfer and one MOSI edge outside it, within the one routing edge per line the check allows; in the same capture every board-alone data logger decoded exactly. |
 | PolarFire SoC Discovery Kit | On the kit used for testing, some cold boots of images built before this release stopped before the Linux shell: 2 of 6 on 2026-11-20 (fabrics built at `fa60b103` and `c5ee729e`), and between 0 of 12 and 6 of 24 in later series on the fabric built at `127adbea`. A power-off and a new cold boot reached the shell. The cause is not identified. The image built at `ca435af2` with `routertl 5.8.0` reached the capture daemon in 4 of 4 cold boots (2026-12-02). |
 | PolarFire SoC Discovery Kit | A build from a clone of the public repository is not tested. A build on a second machine, from a fresh clone of this release's source with `routertl 5.8.0` from PyPI and only the README's environment settings, completes through the bitstream with timing met (2026-12-02). |
 | DE25 | Over 2.6 to 2.8 s windows the daemon drains the DDR ring at 19.36e6 to 19.47e6 B/s against a 20.0e6 B/s ring write (image built at `2104e288`, 2026-11-11). Over 65 s the same image drained 1.36e6 B/s less than the write, so a sustained full-rate write fills the 256 MiB ring in about 3 minutes. |

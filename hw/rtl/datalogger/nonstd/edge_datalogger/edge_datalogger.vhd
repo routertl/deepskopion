@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : edge_datalogger
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-06-18
 -- Last update: 2025-06-18
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: Edge detector
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -106,7 +108,7 @@ entity edge_datalogger is
     ED_MAX_INTERVAL : out std_logic_vector(G_MAXFREQ_WIDTH - 1 downto 0) := (others => '1');
     ED_MAX_NEW      : out std_logic                                       := '0'
   );
-end edge_datalogger;
+end entity edge_datalogger;
 
 
 architecture rtl of edge_datalogger is
@@ -120,8 +122,10 @@ architecture rtl of edge_datalogger is
   constant C_FIFO_WIDTH           : integer := 28;
   --
   constant C_ENABLE_EDGE_CAPTURING_CODE     : std_logic_vector(1 downto 0) := "01";
-  constant C_ENABLE_READ_TRIGGER_OFF_CODE  : std_logic_vector(1 downto 0) := "11"; -- This code allows reading and stops the datalogger
-  constant C_ENABLE_READ_TRIGGER_ON_CODE   : std_logic_vector(1 downto 0) := "10"; -- This code allows reading without stopping the datalogger
+  -- This code allows reading and stops the datalogger
+  constant C_ENABLE_READ_TRIGGER_OFF_CODE  : std_logic_vector(1 downto 0) := "11";
+  -- This code allows reading without stopping the datalogger
+  constant C_ENABLE_READ_TRIGGER_ON_CODE   : std_logic_vector(1 downto 0) := "10";
   -- DS-T2.43: uniform enable/disable lifecycle frame, emitted via
   -- tich.datalogger_lifecycle exactly like i2c/uart. The frame reuses the edge
   -- message body layout — type[26:24] & timestamp[23:8] & code[7:0] — so it
@@ -141,14 +145,13 @@ architecture rtl of edge_datalogger is
   signal fifoEdAlmostFull : std_logic;
   signal fifoEdRstBusy    : std_logic;
   signal fifoEdFull       : std_logic;
-  signal timeStamp_i      : std_logic_vector(C_TIMESTAMP_PART_WIDTH - 1 downto 0);
+  signal timeStampLow   : std_logic_vector(C_TIMESTAMP_PART_WIDTH - 1 downto 0);
 
   signal deviceLoadConfig : std_logic_vector(G_CONFIG_WIDTH - G_ED_ID_WIDTH - 1 downto 0);
   signal configEnable     : std_logic;
   signal triggerRead      : std_logic;
-  signal triggerRead_r    : std_logic := '0';
-  signal ReadEvent        : std_logic;
-  signal ReadEvent_r      : std_logic := '0';
+  signal readEvent        : std_logic;
+  signal readEvent_r      : std_logic := '0';
   -- DS-T2.84: polarity and timestamp of an edge that coincided with a read.
   -- The readback takes that cycle's FIFO write; the edge is written one cycle
   -- later from these registers, as an S=0 edge event with its own time.
@@ -162,9 +165,9 @@ architecture rtl of edge_datalogger is
   signal edgeQ          : std_logic;
   signal edgeD          : std_logic;
   signal configEnable_r : std_logic := '0';
-  signal f_bit        : std_logic;
-  signal e_bit        : std_logic;
-  signal s_bit        : std_logic;
+  signal fBit        : std_logic;
+  signal eBit        : std_logic;
+  signal sBit        : std_logic;
 
   -- DS-P3.24: internal-FIFO-overflow loss flag. Pulses for one CLK each time a
   -- detected edge is DROPPED because the FIFO is full (fifoEdWrEn suppressed by
@@ -179,16 +182,16 @@ architecture rtl of edge_datalogger is
 
   -- DS-P3.117: max-frequency (min edge-to-edge interval) tracker.
   -- The interval counter ticks once per CLK and resets to 0 on a validated
-  -- edge. min_interval_r latches the SMALLEST validated interval seen since the
+  -- edge. minInterval_r latches the SMALLEST validated interval seen since the
   -- last re-arm. All-ones is the sentinel for "no max yet" (so the first real
   -- interval always beats it). reArm_r is the rising-edge-detected host re-ping.
   constant C_MAXFREQ_ALLONES : unsigned(G_MAXFREQ_WIDTH - 1 downto 0) :=
     (others => '1');
-  signal interval_cnt_r  : unsigned(G_MAXFREQ_WIDTH - 1 downto 0) := (others => '0');
-  signal min_interval_r  : unsigned(G_MAXFREQ_WIDTH - 1 downto 0) := (others => '1');
+  signal intervalCnt_r  : unsigned(G_MAXFREQ_WIDTH - 1 downto 0) := (others => '0');
+  signal minInterval_r  : unsigned(G_MAXFREQ_WIDTH - 1 downto 0) := (others => '1');
   signal maxNew_r        : std_logic := '0';
   signal reArm           : std_logic;
-  signal reArm_prev_r    : std_logic := '0';
+  signal reArmPrev_r    : std_logic := '0';
   signal sawFirstEdge_r  : std_logic := '0';
   -- DS-P3.117 confirmation window: the last G_MAXFREQ_CONFIRM-1 closed
   -- intervals (newest first) and how many intervals have closed since the window
@@ -266,7 +269,7 @@ begin
   -- Lifecycle messages retain their historical 16-bit timestamp field. Edge
   -- records carry the low 24 bits of the authoritative sample-clock counter;
   -- the production batcher reconstructs the rollover-safe 64-bit value.
-  timeStamp_i <= TIMESTAMP(C_TIMESTAMP_PART_WIDTH - 1 downto 0);
+  timeStampLow <= TIMESTAMP(C_TIMESTAMP_PART_WIDTH - 1 downto 0);
 
   -- Detect the edge on the input signal.
   -- edge_detector updates D_r/Q_r only while CE = 1, so without a reset they hold whatever they had (power-up state,
@@ -313,7 +316,7 @@ begin
       CLK => CLK,
       CE  => '1',
       D   => triggerRead,
-      Q   => ReadEvent
+      Q   => readEvent
     );
 
   -- An edge that coincides with a read is deferred one cycle (the readback owns
@@ -322,34 +325,34 @@ begin
   -- written with S=1 and E = not EDGE_IN, i.e. as a second readback reporting
   -- the inverted level (silicon: sparse CS word 0x343cfa24 right after the
   -- true 0x353cfa1f readback).
-  p_deferred_edge : process (CLK)
+  pr_deferred_edge : process (CLK)
   begin
     if rising_edge(CLK) then
-      ReadEvent_r <= ReadEvent and edgeDetected;
-      if ReadEvent = '1' and edgeDetected = '1' then
+      readEvent_r <= readEvent and edgeDetected;
+      if readEvent = '1' and edgeDetected = '1' then
         deferredE_r  <= not EDGE_IN;
         deferredTs_r <= std_logic_vector(resize(unsigned(TIMESTAMP), 24));
       end if;
     end if;
-  end process;
+  end process pr_deferred_edge;
 
   fifoEdDin <= '1' & rleWord when rleWr = '1' else
-               '0' & s_bit & f_bit & deferredE_r & deferredTs_r
-               when ReadEvent = '0' and ReadEvent_r = '1' else
-               '0' & s_bit & f_bit & e_bit &
+               '0' & sBit & fBit & deferredE_r & deferredTs_r
+               when readEvent = '0' and readEvent_r = '1' else
+               '0' & sBit & fBit & eBit &
                std_logic_vector(resize(unsigned(TIMESTAMP), 24));
 
-  s_bit <= ReadEvent;  -- only a software read is a level readback
-  f_bit <= fifoEdAlmostFull;
-  e_bit <= not EDGE_IN when ReadEvent = '0' else EDGE_IN; -- The polarity when there is an edge is inverted
+  sBit <= readEvent;  -- only a software read is a level readback
+  fBit <= fifoEdAlmostFull;
+  eBit <= not EDGE_IN when readEvent = '0' else EDGE_IN; -- The polarity when there is an edge is inverted
 
   fifoEdWrEn <= '0' when fifoEdRstBusy = '1' else
                 (rleWr and not fifoEdFull) when eventPathOff = '1' else
-                '1' when ReadEvent     = '1' else -- allow reading command when config is not enabled
+                '1' when readEvent     = '1' else -- allow reading command when config is not enabled
                 '0' when configEnable  = '0' else
                 '0' when fifoEdFull    = '1' else
                 '1' when edgeDetected  = '1' else
-                '1' when ReadEvent_r   = '1' else
+                '1' when readEvent_r   = '1' else
                 '0';
 
   fifoEdRdEn <= '0' when fifoEdRstBusy = '1' else
@@ -401,7 +404,7 @@ begin
       CLK       => CLK,
       RST       => RST,
       CONFIG_EN => configEnable,
-      TIMESTAMP => timeStamp_i,
+      TIMESTAMP => timeStampLow,
       MSG_OUT   => lifecycleMsg,
       MSG_VLD   => lifecycleVld
       );
@@ -425,18 +428,18 @@ begin
   -- write, which has write priority) — fifoEdWrEn is suppressed by the
   -- `fifoEdFull` branch, so the edge is dropped UPSTREAM of the gather/ring.
   -- One registered pulse per dropped edge.
-  p_overflow : process (CLK)
+  pr_overflow : process (CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
         edgeLost_r <= '0';
       else
-        edgeLost_r <= configEnable and fifoEdFull and (not ReadEvent)
+        edgeLost_r <= configEnable and fifoEdFull and (not readEvent)
                       and (not fifoEdRstBusy) and edgeDetected
                       and (not eventPathOff);  -- DS-P2.16: RLE loss is rleLost_r
       end if;
     end if;
-  end process;
+  end process pr_overflow;
 
   ED_ERRORS <= (0 => edgeLost_r or rleLost_r, others => '0');
 
@@ -474,7 +477,7 @@ begin
   -- after every edge edge_detector has reported up to this cycle. The edge it
   -- reports on the SYNC cycle (on the enable cycle +1, a stale compare against
   -- the level frozen while disabled) is already in that level and is skipped.
-  p_rle_comb : process (all)
+  pr_rle_comb : process (all)
     variable v_slot : std_logic_vector(7 downto 0);
   begin
     rleWr   <= '0';
@@ -520,7 +523,7 @@ begin
         rleWord <= C_RLE_IDLE & std_logic_vector(resize(rleCnt_r, 24));
       end if;
     end if;
-  end process;
+  end process pr_rle_comb;
 
   rleDrop <= rleWr and (fifoEdFull or fifoEdRstBusy);
 
@@ -531,7 +534,7 @@ begin
                            and modeSel = C_MODE_RLE else
                   '0';
 
-  p_rle : process (CLK)
+  pr_rle : process (CLK)
   begin
     if rising_edge(CLK) then
       enable_r  <= configEnable;
@@ -595,7 +598,7 @@ begin
         rleLost_r     <= '0';
       end if;
     end if;
-  end process;
+  end process pr_rle;
 
 
   -- ==========================================================================
@@ -627,25 +630,25 @@ begin
   --
   -- The interval counter SATURATES at all-ones rather than wrapping, so a long
   -- idle gap cannot alias to a small interval and forge a high frequency.
-  p_maxfreq : process (CLK)
+  pr_maxfreq : process (CLK)
     variable v_interval : unsigned(G_MAXFREQ_WIDTH - 1 downto 0);
     variable v_window   : unsigned(G_MAXFREQ_WIDTH - 1 downto 0);
   begin
     if rising_edge(CLK) then
       maxNew_r     <= '0';
-      reArm_prev_r <= reArm;
+      reArmPrev_r <= reArm;
 
       -- Saturating interval counter (no wrap → no aliasing of an idle gap).
-      if interval_cnt_r /= C_MAXFREQ_ALLONES then
-        interval_cnt_r <= interval_cnt_r + 1;
+      if intervalCnt_r /= C_MAXFREQ_ALLONES then
+        intervalCnt_r <= intervalCnt_r + 1;
       end if;
 
       -- A validated edge closes the current interval and opens the next.
       if edgeDetected = '1' and configEnable = '1' then
-        v_interval := interval_cnt_r;
+        v_interval := intervalCnt_r;
         -- Re-open the window counting THIS edge's cycle as tick 1, so an edge N
         -- clocks after the previous one measures exactly N (not N-1).
-        interval_cnt_r <= to_unsigned(1, G_MAXFREQ_WIDTH);
+        intervalCnt_r <= to_unsigned(1, G_MAXFREQ_WIDTH);
         if sawFirstEdge_r = '0' then
           -- First edge after enable/re-arm only OPENS the window — there is no
           -- prior edge, so its "interval" is meaningless and must not latch.
@@ -671,9 +674,9 @@ begin
           end if;
           if ivalClosed_r >= G_MAXFREQ_CONFIRM - 1
              and v_window >= to_unsigned(G_MAXFREQ_MIN_INTERVAL, G_MAXFREQ_WIDTH)
-             and v_window < min_interval_r then
+             and v_window < minInterval_r then
             -- N consecutive intervals at or below v_window → new max frequency.
-            min_interval_r <= v_window;
+            minInterval_r <= v_window;
             maxNew_r       <= '1';
           end if;
         end if;
@@ -681,26 +684,26 @@ begin
 
       -- Host re-ping: clear the latch + reopen a fresh window. Takes priority so
       -- a re-arm coincident with an edge still resets cleanly.
-      if reArm = '1' and reArm_prev_r = '0' then
-        min_interval_r <= (others => '1');
-        interval_cnt_r <= (others => '0');
+      if reArm = '1' and reArmPrev_r = '0' then
+        minInterval_r <= (others => '1');
+        intervalCnt_r <= (others => '0');
         sawFirstEdge_r <= '0';
         maxNew_r       <= '0';
         ivalClosed_r   <= 0;
       end if;
 
       if RST = '1' then
-        interval_cnt_r <= (others => '0');
-        min_interval_r <= (others => '1');
+        intervalCnt_r <= (others => '0');
+        minInterval_r <= (others => '1');
         sawFirstEdge_r <= '0';
         maxNew_r       <= '0';
-        reArm_prev_r   <= '0';
+        reArmPrev_r   <= '0';
         ivalClosed_r   <= 0;
       end if;
     end if;
-  end process;
+  end process pr_maxfreq;
 
-  ED_MAX_INTERVAL <= std_logic_vector(min_interval_r);
+  ED_MAX_INTERVAL <= std_logic_vector(minInterval_r);
   ED_MAX_NEW      <= maxNew_r;
 
 

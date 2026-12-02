@@ -3,7 +3,7 @@
  "profile": "routertl-vhdl-strict-provisional",
  "profile_sha256": "87156ffdc2fbc9b140c46b2270d23fa0b5beb6cad61ad388e10618938a847fae",
  "src": "hw/rtl",
- "total": 2689,
+ "total": 2654,
  "counts": {
   "hw/rtl/datalogger/can/can_bit_timing.vhd": {
    "ESA-V-003": 17,
@@ -174,20 +174,9 @@
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd": {
-   "RR-UNUSED-001": 1,
-   "RTV-V-008": 9,
-   "RTV-V-009": 5,
-   "RTV-V-010": 6,
-   "RTV-V-011": 1,
-   "RTV-V-016": 2,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/nonstd/level_datalogger/level_datalogger.vhd": {
-   "RTV-V-010": 3,
-   "RTV-V-011": 1,
-   "RTV-V-016": 3,
-   "RTV-V-018": 2,
    "RTV-V-019": 1
   },
   "hw/rtl/datalogger/qspi/qspi_datalogger.vhd": {

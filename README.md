@@ -8,14 +8,14 @@ Deepskopion is a protocol datalogger that runs on an FPGA SoC development board.
 
 | Board | Target | Device | Toolchain | Status | Clean-clone build | Boot | Decoded capture |
 |---|---|---|---|---|---|---|---|
-| Digilent Zybo Z7-20 | [`zybo_datalogger`](targets/zybo_datalogger.yml) | AMD Zynq-7000 `xc7z020clg400-1` | Vivado | Supported | yes, 2026-11-28, rr not recorded | yes, 2026-11-24, rr not recorded | yes, 2026-11-24, rr not recorded |
-| Terasic DE25 | [`de25_datalogger`](targets/de25_datalogger.yml) | Altera Agilex 5 `A5ED013BB32AE4SCS` | Quartus Prime Pro | Preview | no, 2026-11-23, rr 5.7.0 | yes, 2026-11-28, rr main 0afa1869e | no, 2026-11-28, rr main 0afa1869e |
-| Microchip PolarFire SoC Discovery Kit | [`pfsoc_datalogger`](targets/pfsoc_datalogger.yml) | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC | Preview | not measured | yes, 2026-11-19, rr not recorded | yes, 2026-11-19, rr not recorded |
+| Digilent Zybo Z7-20 | [`zybo_datalogger`](targets/zybo_datalogger.yml) | AMD Zynq-7000 `xc7z020clg400-1` | Vivado | Supported | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 |
+| Terasic DE25 | [`de25_datalogger`](targets/de25_datalogger.yml) | Altera Agilex 5 `A5ED013BB32AE4SCS` | Quartus Prime Pro | Supported | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 |
+| Microchip PolarFire SoC Discovery Kit | [`pfsoc_datalogger`](targets/pfsoc_datalogger.yml) | Microchip PolarFire SoC `MPFS095T-1FCSG325E` | Libero SoC | Supported | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 | yes, 2026-12-02, rr 5.8.0 |
 
-Each result is a measured run on the date shown, with the RouteRTL version that ran it ("main" and a commit for a
-development checkout). "rr not recorded" marks a run from before the version was kept with each result.
-A preview target does not yet build from a clean clone on the RouteRTL release this repository requires. The
-evidence for each cell is in [`tools/preflight/supported_environment.yml`](tools/preflight/supported_environment.yml).
+Each result is a measured run on the date shown, with the RouteRTL version that ran it. All three targets are
+supported: for each, a fresh clone of the release source builds on the RouteRTL release this repository requires,
+and the board boots and decodes the board-alone self-test. The evidence for each cell is in
+[`tools/preflight/supported_environment.yml`](tools/preflight/supported_environment.yml).
 
 Each board has a build guide in [`docs/getting_started/`](docs/getting_started/README.md): select the board, build the FPGA design, build the Linux image and write it to a card, program the FPGA where the board needs it, then boot and attach RouteWave. [`docs/SUPPORTED_ENVIRONMENT.md`](docs/SUPPORTED_ENVIRONMENT.md) declares the supported host, tools and board, and `tools/preflight/ds_preflight.py` checks them.
 

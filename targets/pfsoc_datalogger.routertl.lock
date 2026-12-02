@@ -238,7 +238,7 @@ dependencies:
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_xpm_body.vhd
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_mixed_xpm_body.vhd
   url: https://github.com/djmazure/rr-ddr-stream.git
-locked_at: '2026-12-02T04:44:16+00:00'
+locked_at: '2026-12-02T07:12:19+00:00'
 package_constraints:
 - kind: xdc
   path: libs/routertl/rr_ddr_stream/constraints/ddr_stream_cdc_scoped.xdc
@@ -409,7 +409,7 @@ sources:
 - path: hw/rtl/datalogger/infra/zs_msg_framer/zs_msg_framer.vhd
   sha256: e9fa6bd5d68a5430cb823b86415d7300cb45653693e7dc6ab795d4208ad96b63
 - path: hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd
-  sha256: a2164780f6a755301e74fdba4cca55f45574f0b0c489ead70f3e184f246743c4
+  sha256: 308c489875a0f050b7f9f65c2ce04b6949712346856ac8c02ffc752ccd8b2201
 - path: hw/rtl/datalogger/qspi/qspi_datalogger.vhd
   sha256: f0c3bd1f1e2cdd50679df382b966cb65f33f9f1276600c4d6f9fbc4ee203a770
 - path: hw/rtl/datalogger/uart/uart_baudrate_gen.vhd

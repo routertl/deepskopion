@@ -63,60 +63,60 @@ none declared
 
 ## Overview
 
-Facts verified against `f3ca4d0b` on 2026-11-26.
+Facts verified against `ccc02505` on 2026-12-02.
 
-- `edge_datalogger` turns transitions of the single-bit input `EDGE_IN` into datalogger message words (edge_datalogger.vhd:75, 79, 280-291).
-- Words leave on `ED_MSG_OUT` with an `ED_MSG_VLD` / `ED_MSG_RDY` handshake (edge_datalogger.vhd:79-81).
-- `ED_MSG_OUT` is `C_DATALOGGER_MSG_WIDTH` bits wide (edge_datalogger.vhd:79); the constant is 32 (../../../pkg/datalogger_pkg.vhd:42).
-- Two capture modes exist: event mode and Stream-RLE mode (edge_datalogger.vhd:203-209, 336-340).
-- A side channel reports a minimum edge-to-edge interval in `CLK` ticks on `ED_MAX_INTERVAL` (edge_datalogger.vhd:630-642, 703).
+- `edge_datalogger` turns transitions of the single-bit input `EDGE_IN` into datalogger message words (edge_datalogger.vhd:77, 81, 283-294).
+- Words leave on `ED_MSG_OUT` with an `ED_MSG_VLD` / `ED_MSG_RDY` handshake (edge_datalogger.vhd:81-83).
+- `ED_MSG_OUT` is `C_DATALOGGER_MSG_WIDTH` bits wide (edge_datalogger.vhd:81); the constant is 32 (../../../pkg/datalogger_pkg.vhd:42).
+- Two capture modes exist: event mode and Stream-RLE mode (edge_datalogger.vhd:206-212, 339-343).
+- A side channel reports a minimum edge-to-edge interval in `CLK` ticks on `ED_MAX_INTERVAL` (edge_datalogger.vhd:633-645, 706).
 
 ## Theory of Operation
 
 ### Configuration
 
-- `i_config_control` (entity `tich.config_control`) registers `CONFIG` and drives `deviceLoadConfig` (edge_datalogger.vhd:238-250).
-- `deviceLoadConfig(1 downto 0)` = `"01"` or `"10"` sets `configEnable` (edge_datalogger.vhd:122, 124, 253-254).
-- `deviceLoadConfig(1 downto 0)` = `"11"` or `"10"` sets `triggerRead`; in event mode its rising edge `ReadEvent` writes a level readback (edge_datalogger.vhd:123-124, 255-256, 307-317, 347-348).
-- `deviceLoadConfig(4 downto 3)` = `"10"` selects Stream-RLE; other values select event mode (edge_datalogger.vhd:209, 264, 547-551).
-- The mode is latched in the cycle `configEnable` rises (edge_datalogger.vhd:545-551).
+- `i_config_control` (entity `tich.config_control`) registers `CONFIG` and drives `deviceLoadConfig` (edge_datalogger.vhd:241-253).
+- `deviceLoadConfig(1 downto 0)` = `"01"` or `"10"` sets `configEnable` (edge_datalogger.vhd:124, 125, 256-257).
+- `deviceLoadConfig(1 downto 0)` = `"11"` or `"10"` sets `triggerRead`; in event mode its rising edge `readEvent` writes a level readback (edge_datalogger.vhd:125-128, 258-259, 310-320, 350-351).
+- `deviceLoadConfig(4 downto 3)` = `"10"` selects Stream-RLE; other values select event mode (edge_datalogger.vhd:212, 267, 550-554).
+- The mode is latched in the cycle `configEnable` rises (edge_datalogger.vhd:548-554).
 
 ### Edge detection
 
-- `i_edge_event` (entity `tich.edge_detector`, `G_EDGE_TYPE => C_EDGE_TYPE_BOTH`) flags rising and falling edges of `EDGE_IN` (edge_datalogger.vhd:278-291).
-- The detector has one input register `D_r` and updates only while `configEnable` = '1' (../../../../../libs/routertl/edge_detector/edge_detector.vhd:53-57; edge_datalogger.vhd:288).
-- `edgeDetected` = `edgeQ and configEnable_r`, so a detection in the first enabled cycle is masked (edge_datalogger.vhd:293-303).
+- `i_edge_event` (entity `tich.edge_detector`, `G_EDGE_TYPE => C_EDGE_TYPE_BOTH`) flags rising and falling edges of `EDGE_IN` (edge_datalogger.vhd:281-294).
+- The detector has one input register `D_r` and updates only while `configEnable` = '1' (../../../../../libs/routertl/edge_detector/edge_detector.vhd:53-57; edge_datalogger.vhd:291).
+- `edgeDetected` = `edgeQ and configEnable_r`, so a detection in the first enabled cycle is masked (edge_datalogger.vhd:296-306).
 
 ### Event-mode word
 
-- FIFO word, 28 bits: bit 27 = `'0'`, bit 26 = S, bit 25 = F, bit 24 = E, bits 23:0 = `TIMESTAMP` resized to 24 bits (edge_datalogger.vhd:120, 336-340).
-- S = `ReadEvent`: `'1'` for a level readback, `'0'` for an edge (edge_datalogger.vhd:342).
-- F = FIFO `PROG_FULL` (edge_datalogger.vhd:343, 379).
-- E = `not EDGE_IN` in the cycle the edge is flagged, and `EDGE_IN` for a readback word (edge_datalogger.vhd:330, 344).
-- An edge in the same cycle as a readback is written one cycle later from `deferredE_r` and `deferredTs_r` (edge_datalogger.vhd:325-338, 352).
-- `ED_MSG_OUT` = `G_ED_DEV_ID` in `G_ED_ID_WIDTH` bits & FIFO word bits 26:0 (edge_datalogger.vhd:413-414).
-- That concatenation is `G_ED_ID_WIDTH` + 27 bits, so it matches the 32-bit port only for `G_ED_ID_WIDTH` = 5, the default (edge_datalogger.vhd:34, 79, 414).
+- FIFO word, 28 bits: bit 27 = `'0'`, bit 26 = S, bit 25 = F, bit 24 = E, bits 23:0 = `TIMESTAMP` resized to 24 bits (edge_datalogger.vhd:122, 339-343).
+- S = `readEvent`: `'1'` for a level readback, `'0'` for an edge (edge_datalogger.vhd:345).
+- F = FIFO `PROG_FULL` (edge_datalogger.vhd:346, 382).
+- E = `not EDGE_IN` in the cycle the edge is flagged, and `EDGE_IN` for a readback word (edge_datalogger.vhd:333, 347).
+- An edge in the same cycle as a readback is written one cycle later from `deferredE_r` and `deferredTs_r` (edge_datalogger.vhd:328-341, 355).
+- `ED_MSG_OUT` = `G_ED_DEV_ID` in `G_ED_ID_WIDTH` bits & FIFO word bits 26:0 (edge_datalogger.vhd:416-417).
+- That concatenation is `G_ED_ID_WIDTH` + 27 bits, so it matches the 32-bit port only for `G_ED_ID_WIDTH` = 5, the default (edge_datalogger.vhd:36, 81, 417).
 
 ### Lifecycle word
 
-- `i_lifecycle` (entity `tich.datalogger_lifecycle`) builds one word when `configEnable` rises and one when it falls (edge_datalogger.vhd:391-407; ../../infra/datalogger_lifecycle/datalogger_lifecycle.vhd:77-82).
-- Word: device ID & `"100"` & `TIMESTAMP(15 downto 0)` & `x"03"` on enable or `x"00"` on disable (edge_datalogger.vhd:132-134, 269, 393-398, 404; ../../infra/datalogger_lifecycle/datalogger_lifecycle.vhd:78, 81).
+- `i_lifecycle` (entity `tich.datalogger_lifecycle`) builds one word when `configEnable` rises and one when it falls (edge_datalogger.vhd:394-410; ../../infra/datalogger_lifecycle/datalogger_lifecycle.vhd:77-82).
+- Word: device ID & `"100"` & `TIMESTAMP(15 downto 0)` & `x"03"` on enable or `x"00"` on disable (edge_datalogger.vhd:136-138, 272, 396-401, 407; ../../infra/datalogger_lifecycle/datalogger_lifecycle.vhd:78, 81).
 - Its valid is a one-cycle pulse (../../infra/datalogger_lifecycle/datalogger_lifecycle.vhd:76, 79, 82).
-- The lifecycle word has priority on `ED_MSG_OUT`, and the FIFO read is held in that cycle (edge_datalogger.vhd:356, 413-416).
-- `ED_MSG_LIFECYCLE` = '1' while the lifecycle word is on `ED_MSG_OUT` (edge_datalogger.vhd:419).
+- The lifecycle word has priority on `ED_MSG_OUT`, and the FIFO read is held in that cycle (edge_datalogger.vhd:359, 416-419).
+- `ED_MSG_LIFECYCLE` = '1' while the lifecycle word is on `ED_MSG_OUT` (edge_datalogger.vhd:422).
 
 ### Stream-RLE word
 
-- Bits 26:24 hold the type: `SYNC_LO` = `"000"`, `SYNC_HI` = `"001"`, `PACK` = `"101"`, `LONG` = `"110"`, `IDLE` = `"111"` (edge_datalogger.vhd:211-215).
-- FIFO bit 27 = '1' marks a Stream-RLE word; `ED_MSG_STREAM` = '1' while one is on `ED_MSG_OUT` (edge_datalogger.vhd:336, 420-421).
-- `rleCnt_r` counts `CLK` ticks since the last reference and stops at all-ones (edge_datalogger.vhd:541-543).
-- `SYNC`: line level from `edgeIn_r` in the type, `TIMESTAMP` resized to 24 bits in bits 23:0 (edge_datalogger.vhd:493-501, 538).
-- `SYNC` is written in the first free cycle after enable and after a lost word (edge_datalogger.vhd:552, 558-562, 582-586).
-- `PACK`: up to three 8-bit deltas of 1 to 255 ticks, oldest in bits 7:0, empty slots `x"00"` (edge_datalogger.vhd:488-491, 504-509, 513-517).
-- `LONG`: one edge whose delta is above 255 ticks, delta in bits 23:0 (edge_datalogger.vhd:504-506).
-- `IDLE`: written when `rleCnt_r` reaches all-ones without an edge (edge_datalogger.vhd:518-520, 578-579).
-- A part-filled `PACK` is flushed when the count reaches 255 and in the disable cycle (edge_datalogger.vhd:484-492, 511-517).
-- Event-mode writes are muted from the enable cycle to the disable cycle of a Stream-RLE capture (edge_datalogger.vhd:346-347, 529-532).
+- Bits 26:24 hold the type: `SYNC_LO` = `"000"`, `SYNC_HI` = `"001"`, `PACK` = `"101"`, `LONG` = `"110"`, `IDLE` = `"111"` (edge_datalogger.vhd:214-218).
+- FIFO bit 27 = '1' marks a Stream-RLE word; `ED_MSG_STREAM` = '1' while one is on `ED_MSG_OUT` (edge_datalogger.vhd:339, 423-424).
+- `rleCnt_r` counts `CLK` ticks since the last reference and stops at all-ones (edge_datalogger.vhd:544-546).
+- `SYNC`: line level from `edgeIn_r` in the type, `TIMESTAMP` resized to 24 bits in bits 23:0 (edge_datalogger.vhd:496-504, 541).
+- `SYNC` is written in the first free cycle after enable and after a lost word (edge_datalogger.vhd:555, 561-565, 585-589).
+- `PACK`: up to three 8-bit deltas of 1 to 255 ticks, oldest in bits 7:0, empty slots `x"00"` (edge_datalogger.vhd:491-494, 507-512, 516-520).
+- `LONG`: one edge whose delta is above 255 ticks, delta in bits 23:0 (edge_datalogger.vhd:507-509).
+- `IDLE`: written when `rleCnt_r` reaches all-ones without an edge (edge_datalogger.vhd:521-523, 581-582).
+- A part-filled `PACK` is flushed when the count reaches 255 and in the disable cycle (edge_datalogger.vhd:487-495, 514-520).
+- Event-mode writes are muted from the enable cycle to the disable cycle of a Stream-RLE capture (edge_datalogger.vhd:349-350, 532-535).
 
 ### Downstream framing
 
@@ -128,33 +128,33 @@ Facts verified against `f3ca4d0b` on 2026-11-26.
 
 ### Loss reporting
 
-- `ED_ERRORS(0)` pulses for one cycle per edge dropped on a full FIFO or per Stream-RLE word lost (edge_datalogger.vhd:428-441, 525, 539).
-- The other `ED_ERRORS` bits are '0' (edge_datalogger.vhd:441).
+- `ED_ERRORS(0)` pulses for one cycle per edge dropped on a full FIFO or per Stream-RLE word lost (edge_datalogger.vhd:431-444, 528, 542).
+- The other `ED_ERRORS` bits are '0' (edge_datalogger.vhd:444).
 
 ### Minimum interval
 
-- `interval_cnt_r` counts `CLK` ticks and stops at all-ones (edge_datalogger.vhd:638-641).
-- An edge with `configEnable` = '1' closes an interval; the first edge after reset or re-arm only opens one (edge_datalogger.vhd:644-652, 687, 695).
-- The candidate is the largest of the last `G_MAXFREQ_CONFIRM` intervals (edge_datalogger.vhd:654-661).
-- The candidate is latched when `G_MAXFREQ_CONFIRM` intervals have closed, it is at least `G_MAXFREQ_MIN_INTERVAL`, and it is below the held value (edge_datalogger.vhd:669-676).
-- `ED_MAX_NEW` pulses for one cycle on each latch (edge_datalogger.vhd:635, 677, 704).
-- A rising edge of `deviceLoadConfig(2)` sets the held value to all-ones and restarts the window (edge_datalogger.vhd:263, 684-690).
+- `intervalCnt_r` counts `CLK` ticks and stops at all-ones (edge_datalogger.vhd:641-644).
+- An edge with `configEnable` = '1' closes an interval; the first edge after reset or re-arm only opens one (edge_datalogger.vhd:647-655, 690, 698).
+- The candidate is the largest of the last `G_MAXFREQ_CONFIRM` intervals (edge_datalogger.vhd:657-664).
+- The candidate is latched when `G_MAXFREQ_CONFIRM` intervals have closed, it is at least `G_MAXFREQ_MIN_INTERVAL`, and it is below the held value (edge_datalogger.vhd:672-679).
+- `ED_MAX_NEW` pulses for one cycle on each latch (edge_datalogger.vhd:638, 680, 707).
+- A rising edge of `deviceLoadConfig(2)` sets the held value to all-ones and restarts the window (edge_datalogger.vhd:266, 687-693).
 
 ## Architecture
 
-- Instances: `i_config_control` (`tich.config_control`), `i_edge_event` and `i_read_event` (`tich.edge_detector`), `i_fifo_buffer` (`tich.fifo_sync`), `i_lifecycle` (`tich.datalogger_lifecycle`) (edge_datalogger.vhd:238, 280, 307, 362, 391).
-- `i_fifo_buffer` generics: `G_FIFO_DEPTH` = 8, `G_FIFO_WIDTH` = 28, `G_FIFO_FWFT` = 1 (edge_datalogger.vhd:118, 120, 362-369).
+- Instances: `i_config_control` (`tich.config_control`), `i_edge_event` and `i_read_event` (`tich.edge_detector`), `i_fifo_buffer` (`tich.fifo_sync`), `i_lifecycle` (`tich.datalogger_lifecycle`) (edge_datalogger.vhd:241, 283, 310, 365, 394).
+- `i_fifo_buffer` generics: `G_FIFO_DEPTH` = 8, `G_FIFO_WIDTH` = 28, `G_FIFO_FWFT` = 1 (edge_datalogger.vhd:120, 122, 365-372).
 - `fifo_sync` holds `2**G_FIFO_DEPTH` words, here 256 (../../../fifo_sync.vhd:7-8, 46).
-- `PROG_FULL` uses almost-full level `2**G_FIFO_DEPTH - G_FULL_SLACK`; slack keeps its default 6, giving 250 (../../../fifo_sync.vhd:23, 104, 132; edge_datalogger.vhd:363-369).
-- The FIFO is read when `ED_MSG_RDY` = '1', it is not empty, and no lifecycle word is valid (edge_datalogger.vhd:355-359).
-- `ED_MSG_VLD` = '1' for a lifecycle word or a non-empty FIFO, and '0' during FIFO reset-busy (edge_datalogger.vhd:415-418).
-- Processes: `pr_enable_r`, `p_deferred_edge`, `p_overflow`, `p_rle_comb`, `p_rle`, `p_maxfreq` (edge_datalogger.vhd:293, 325, 428, 477, 534, 630).
-- The only type declared is `t_maxfreq_hist`; the architecture has no state-machine type (edge_datalogger.vhd:198-199).
-- Generics `G_ENABLE_INFILTER` and `G_ILA_EN` are declared and not read in the architecture (edge_datalogger.vhd:39-40).
-- `EDGE_IN` is read at four places, none of them a two-register synchronizer (edge_datalogger.vhd:278, 330, 344, 538).
+- `PROG_FULL` uses almost-full level `2**G_FIFO_DEPTH - G_FULL_SLACK`; slack keeps its default 6, giving 250 (../../../fifo_sync.vhd:23, 104, 132; edge_datalogger.vhd:366-372).
+- The FIFO is read when `ED_MSG_RDY` = '1', it is not empty, and no lifecycle word is valid (edge_datalogger.vhd:358-362).
+- `ED_MSG_VLD` = '1' for a lifecycle word or a non-empty FIFO, and '0' during FIFO reset-busy (edge_datalogger.vhd:418-421).
+- Processes: `pr_enable_r`, `pr_deferred_edge`, `pr_overflow`, `pr_rle_comb`, `pr_rle`, `pr_maxfreq` (edge_datalogger.vhd:296, 328, 431, 480, 537, 633).
+- The only type declared is `t_maxfreq_hist`; the architecture has no state-machine type (edge_datalogger.vhd:201-202).
+- Generics `G_ENABLE_INFILTER` and `G_ILA_EN` are declared and not read in the architecture (edge_datalogger.vhd:41-42).
+- `EDGE_IN` is read at four places, none of them a two-register synchronizer (edge_datalogger.vhd:281, 333, 347, 541).
 
 ## Items to confirm
 
-- Whether `EDGE_IN` is synchronous to `CLK` at every instantiation site (edge_datalogger.vhd:278).
-- Stream-RLE deltas count `CLK` ticks while `SYNC` carries `TIMESTAMP`; edge times follow only if `TIMESTAMP` advances once per `CLK` (edge_datalogger.vhd:501, 541-543).
-- The lifecycle word is valid for one cycle without regard to `ED_MSG_RDY`; whether every consumer takes it in that cycle (edge_datalogger.vhd:415-416).
+- Whether `EDGE_IN` is synchronous to `CLK` at every instantiation site (edge_datalogger.vhd:281).
+- Stream-RLE deltas count `CLK` ticks while `SYNC` carries `TIMESTAMP`; edge times follow only if `TIMESTAMP` advances once per `CLK` (edge_datalogger.vhd:504, 544-546).
+- The lifecycle word is valid for one cycle without regard to `ED_MSG_RDY`; whether every consumer takes it in that cycle (edge_datalogger.vhd:418-419).

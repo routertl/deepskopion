@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : level_datalogger
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-06-10
 -- Last update: 2025-06-10
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: Level Datalogger. Creates a datalogger message when the injector pins
 --              are toggled. The message contains the timestamp, the pin state
@@ -24,7 +26,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -53,7 +55,7 @@ entity level_datalogger is
       --
       LEVEL_ERRORS : out std_logic_vector(G_ERROR_WIDTH-1 downto 0)
       );
-end level_datalogger;
+end entity level_datalogger;
 
 
 architecture rtl of level_datalogger is
@@ -69,7 +71,8 @@ architecture rtl of level_datalogger is
   signal levelPins_r : std_logic_vector(C_LEVEL_INJ_PINS-1 downto 0) := (others => '0');
   signal msgVld_r    : std_logic := '0';
   signal msg         : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0);
-  signal msgOut      : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0) := (others => '0'); -- not a register, but there are some bits that might not be used thus need to be initialized
+  -- not a register, but there are some bits that might not be used thus need to be initialized
+  signal msgOut      : std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0) := (others => '0');
   signal pinChange_r : std_logic := '0';
   -- DS-T3.11: the (timestamp, pins) tuple latched at the CHANGE instant, so the
   -- frame reports WHEN the level changed — not when the arbiter finally accepted
@@ -87,7 +90,8 @@ architecture rtl of level_datalogger is
 
 begin
 
-    assert C_DATALOGGER_MSG_WIDTH - G_LEVEL_ID_WIDTH - C_TIMESTAMP_SLICE_HIGH - C_MSG_INJ_CODE'length >= C_LEVEL_INJ_PINS;
+    assert C_DATALOGGER_MSG_WIDTH - G_LEVEL_ID_WIDTH - C_TIMESTAMP_SLICE_HIGH - C_MSG_INJ_CODE'length
+           >= C_LEVEL_INJ_PINS;
 
     GEN_INFO: if G_SIM_EN = 1 generate
       assert false report "Level Datalogger: Simulation mode enabled" severity note;
@@ -180,11 +184,12 @@ begin
           pinsCaptured_r <= (others => '0');  -- DS-T3.11
         end if;
       end if;
-    end process;
+    end process pr_capture;
 
 
     -- DS-T3.11: build the frame from the capture-instant latches, not live TIMESTAMP/LEVEL_PINS
-    msg(C_DATALOGGER_MSG_WIDTH-1 downto C_LEVEL_INJ_PINS) <= std_logic_vector(to_unsigned(G_LEVEL_DEV_ID, G_LEVEL_ID_WIDTH)) & C_MSG_INJ_CODE & tsCaptured_r;
+    msg(C_DATALOGGER_MSG_WIDTH-1 downto C_LEVEL_INJ_PINS) <=
+      std_logic_vector(to_unsigned(G_LEVEL_DEV_ID, G_LEVEL_ID_WIDTH)) & C_MSG_INJ_CODE & tsCaptured_r;
     msg(C_LEVEL_INJ_PINS -1 downto 0)                  <= pinsCaptured_r;
 
     -- Lifecycle frame (ENABLED/DISABLED) takes top priority over the level
@@ -199,4 +204,4 @@ begin
     LEVEL_ERRORS  <= (others => '0'); -- No errors
 
 
-end rtl;
+end architecture rtl;
