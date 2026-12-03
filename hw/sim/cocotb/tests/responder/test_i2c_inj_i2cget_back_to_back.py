@@ -92,7 +92,7 @@ async def stim_config(tb):
 def fsm_state(tb) -> str:
     """i2c_slave FSM state, for the log only (never asserted)."""
     try:
-        return str(tb.dut.i_injector.u_slave.fsmI2c_r.value)
+        return str(tb.dut.i_injector.i_slave.fsmI2c_r.value)
     except Exception:  # noqa: BLE001 - hierarchy access is simulator-dependent
         return "?"
 

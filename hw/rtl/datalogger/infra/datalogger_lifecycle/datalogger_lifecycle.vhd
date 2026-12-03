@@ -1,5 +1,8 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
+-- Standard   : VHDL-2008
 -- Title      : datalogger_lifecycle
 -- Project    : datalogger
 -------------------------------------------------------------------------------
@@ -52,7 +55,7 @@ entity datalogger_lifecycle is
     MSG_OUT   : out std_logic_vector(C_DATALOGGER_MSG_WIDTH-1 downto 0) := (others => '0');
     MSG_VLD   : out std_logic := '0'
     );
-end datalogger_lifecycle;
+end entity datalogger_lifecycle;
 
 architecture rtl of datalogger_lifecycle is
   constant C_DEV : std_logic_vector(G_DEV_ID_WIDTH-1 downto 0)
@@ -69,7 +72,7 @@ begin
     report "datalogger_lifecycle: DEV_ID+TYPE+TS+CODE width /= C_DATALOGGER_MSG_WIDTH"
     severity failure;
 
-  process(CLK)
+  pr_lifecycle : process(CLK)
   begin
     if rising_edge(CLK) then
       en_r  <= CONFIG_EN;
@@ -86,9 +89,9 @@ begin
         vld_r <= '0';
       end if;
     end if;
-  end process;
+  end process pr_lifecycle;
 
   MSG_OUT <= msg_r;
   MSG_VLD <= vld_r;
 
-end rtl;
+end architecture rtl;

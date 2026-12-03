@@ -1,5 +1,8 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
+-- Standard   : VHDL-2008
 -- File       : edge_batcher_aggregator.vhd
 -- Description: Many-channel edge-event aggregator for the EDGE_BATCH zs_msg
 --              payload (DS-P2.47). Wraps:
@@ -150,36 +153,40 @@ architecture rtl of edge_batcher_aggregator is
 
   constant C_IDS : std_logic_vector(G_NUM_CHANNELS*8 - 1 downto 0) := f_id_map;
 
-  -- Global device_id → dense batcher index, or -1 if no batcher owns it.
-  function f_dense_idx(global_id : natural) return integer is
+  -- Global device_id → dense batcher index, or C_NOHIT if no batcher owns it.
+  -- C_NOHIT is a positive out-of-range value, never a negative sentinel: Vivado
+  -- integer range narrowing can sign-drop a -1 and let a `>= 0` test pass.
+  constant C_NOHIT : natural := G_NUM_CHANNELS;
+
+  function f_dense_idx(global_id : natural) return natural is
   begin
     for k in 0 to G_NUM_CHANNELS - 1 loop
       if to_integer(unsigned(C_IDS((k+1)*8 - 1 downto k*8))) = global_id then
         return k;
       end if;
     end loop;
-    return -1;
+    return C_NOHIT;
   end function f_dense_idx;
 
   -- Per-channel handshake + batch-output buses.
-  signal ev_valid_per_ch       : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
-  signal ev_ready_per_ch       : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
-  signal batch_valid_per_ch    : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
-  signal batch_ready_per_ch    : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
+  signal evValidPerCh       : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
+  signal evReadyPerCh       : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
+  signal batchValidPerCh    : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
+  signal batchReadyPerCh    : std_logic_vector(G_NUM_CHANNELS - 1 downto 0);
 
   -- Wide buses for per-channel batch outputs (anchor_ts / channel / n /
   -- payload). Packed flat as G_NUM_CHANNELS × per-element-width because
   -- arrays-of-vectors with generic widths trip GHDL/nvc consistency
   -- checks in some library combinations — flat slvs always synth clean.
-  signal batch_anchor_ts_flat  : std_logic_vector(G_NUM_CHANNELS*64 - 1 downto 0);
-  signal batch_channel_flat    : std_logic_vector(G_NUM_CHANNELS*8  - 1 downto 0);
-  signal batch_n_flat          : std_logic_vector(G_NUM_CHANNELS*8  - 1 downto 0);
-  signal batch_payload_flat    : std_logic_vector(G_NUM_CHANNELS*G_N_MAX*32 - 1 downto 0);
+  signal batchAnchorTsFlat  : std_logic_vector(G_NUM_CHANNELS*64 - 1 downto 0);
+  signal batchChannelFlat    : std_logic_vector(G_NUM_CHANNELS*8  - 1 downto 0);
+  signal batchNFlat          : std_logic_vector(G_NUM_CHANNELS*8  - 1 downto 0);
+  signal batchPayloadFlat    : std_logic_vector(G_NUM_CHANNELS*G_N_MAX*32 - 1 downto 0);
 
   -- Decoded GLOBAL ID for the incoming event, and the DENSE batcher index it
-  -- maps to (-1 = no batcher owns this id).
-  signal ev_ch_id_w   : natural range 0 to 2 ** 5 - 1;
-  signal dense_idx_w  : integer range -1 to G_NUM_CHANNELS - 1;
+  -- maps to (C_NOHIT = no batcher owns this id).
+  signal evChIdW   : natural range 0 to 2 ** 5 - 1;
+  signal denseIdxW  : natural range 0 to G_NUM_CHANNELS;
 
   -- ── DS-P2.153 input pipeline stage (PF-F0 100 MHz timing closure) ───────
   -- PF-F0 measured the fabric's ONE failing path class at 100 MHz on the
@@ -200,7 +207,7 @@ architecture rtl of edge_batcher_aggregator is
   -- bit-identical; only frame emission shifts one cycle producer-relative.
   -- The stage re-arms in the cycle it drains (full 1 event/cycle rate).
   --
-  -- in_ts_r holds one 64-bit copy of the resolved timestamp PER BATCHER
+  -- inTs_r holds one 64-bit copy of the resolved timestamp PER BATCHER
   -- (identical values). syn_preserve stops Synplify's equivalent-register
   -- merge so each batcher's 64-bit delta subtractor is fed by its own
   -- locally-placeable register bank instead of one high-fanout copy — the
@@ -209,7 +216,7 @@ architecture rtl of edge_batcher_aggregator is
   -- simulators ignore the user-declared attribute.
   constant C_EBA_INPUT_PIPE_STAGES : natural := 1;
 
-  -- DS-P2.153 arb + output stages (see p_arb / p_output_stage below): the
+  -- DS-P2.153 arb + output stages (see pr_arb / pr_output_stage below): the
   -- arbitration grant is registered, and the winning batch is captured
   -- store-and-forward on the FR_* side. Total declared latency of a flush vs
   -- the unpipelined aggregator = input + arb + output = 3 cycles
@@ -220,36 +227,36 @@ architecture rtl of edge_batcher_aggregator is
   constant C_EBA_ARB_PIPE_STAGES    : natural := 1;
   constant C_EBA_OUTPUT_PIPE_STAGES : natural := 1;
 
-  signal in_valid_r : std_logic := '0';
-  signal in_word_r  : std_logic_vector(31 downto 0) := (others => '0');
-  signal in_sel_r   : std_logic_vector(G_NUM_CHANNELS - 1 downto 0) := (others => '0');
-  signal in_ts_r    : std_logic_vector(G_NUM_CHANNELS*64 - 1 downto 0) := (others => '0');
+  signal inValid_r : std_logic := '0';
+  signal inWord_r  : std_logic_vector(31 downto 0) := (others => '0');
+  signal inSel_r   : std_logic_vector(G_NUM_CHANNELS - 1 downto 0) := (others => '0');
+  signal inTs_r    : std_logic_vector(G_NUM_CHANNELS*64 - 1 downto 0) := (others => '0');
 
   attribute syn_preserve : boolean;
-  attribute syn_preserve of in_ts_r : signal is true;
+  attribute syn_preserve of inTs_r : signal is true;
 
   -- The registered event leaves the stage this cycle (its batcher is ready).
-  signal stage_fire_w : std_logic;
+  signal stageFireW : std_logic;
   -- The stage can take a new MAPPED event this cycle.
-  signal in_ready_w   : std_logic;
+  signal inReadyW   : std_logic;
 
   -- Output pipeline stage registers (store-and-forward of the arb winner).
-  signal out_valid_r   : std_logic := '0';
-  signal out_ts_r      : std_logic_vector(63 downto 0) := (others => '0');
-  signal out_id_r      : std_logic_vector(7 downto 0)  := (others => '0');
-  signal out_n_r       : std_logic_vector(7 downto 0)  := (others => '0');
-  signal out_payload_r : std_logic_vector(G_N_MAX*32 - 1 downto 0) := (others => '0');
-  signal out_fire_w    : std_logic;
-  signal out_capture_w : std_logic;
+  signal outValid_r   : std_logic := '0';
+  signal outTs_r      : std_logic_vector(63 downto 0) := (others => '0');
+  signal outId_r      : std_logic_vector(7 downto 0)  := (others => '0');
+  signal outN_r       : std_logic_vector(7 downto 0)  := (others => '0');
+  signal outPayload_r : std_logic_vector(G_N_MAX*32 - 1 downto 0) := (others => '0');
+  signal outFireW    : std_logic;
+  signal outCaptureW : std_logic;
 
-  -- Registered arbitration grant (third declared stage — see p_arb).
-  signal grant_valid_r : std_logic := '0';
-  signal grant_sel_r   : natural range 0 to G_NUM_CHANNELS - 1 := 0;
+  -- Registered arbitration grant (third declared stage — see pr_arb).
+  signal grantValid_r : std_logic := '0';
+  signal grantSel_r   : natural range 0 to G_NUM_CHANNELS - 1 := 0;
 
   -- Arbiter outputs.
-  signal sel_w        : natural range 0 to G_NUM_CHANNELS - 1;
-  signal any_valid_w  : std_logic;
-  signal event_timestamp_w : std_logic_vector(63 downto 0);
+  signal selW        : natural range 0 to G_NUM_CHANNELS - 1;
+  signal anyValidW  : std_logic;
+  signal eventTimestampW : std_logic_vector(63 downto 0);
 
   function f_event_timestamp(
     now_ts : std_logic_vector(63 downto 0);
@@ -267,13 +274,13 @@ architecture rtl of edge_batcher_aggregator is
 
 begin
 
-  event_timestamp_w <= f_event_timestamp(TIMESTAMP_64, EV_WORD)
+  eventTimestampW <= f_event_timestamp(TIMESTAMP_64, EV_WORD)
                        when G_USE_EVENT_TIMESTAMP and EV_WORD(26) = '0'
                        else TIMESTAMP_64;
 
   -- ── Per-channel batchers ────────────────────────────────────────────
   gen_batchers : for i in 0 to G_NUM_CHANNELS - 1 generate
-    bat_i : entity tich.edge_batcher
+    i_bat : entity tich.edge_batcher
       generic map (
         G_N_MAX          => G_N_MAX,
         -- DS-P3.50: dense batcher i stamps the GLOBAL id it owns (C_IDS[i]),
@@ -284,18 +291,18 @@ begin
       port map (
         CLK              => CLK,
         RST              => RST,
-        EV_VALID         => ev_valid_per_ch(i),
-        EV_READY         => ev_ready_per_ch(i),
+        EV_VALID         => evValidPerCh(i),
+        EV_READY         => evReadyPerCh(i),
         -- DS-P2.153: batchers consume the REGISTERED pipeline-stage copies
         -- (each batcher its own preserved timestamp register bank).
-        EV_WORD          => in_word_r,
-        TIMESTAMP_64     => in_ts_r((i+1)*64 - 1 downto i*64),
-        BATCH_VALID      => batch_valid_per_ch(i),
-        BATCH_READY      => batch_ready_per_ch(i),
-        BATCH_ANCHOR_TS  => batch_anchor_ts_flat((i+1)*64 - 1 downto i*64),
-        BATCH_CHANNEL    => batch_channel_flat((i+1)*8 - 1 downto i*8),
-        BATCH_N          => batch_n_flat((i+1)*8 - 1 downto i*8),
-        BATCH_PAYLOAD    => batch_payload_flat((i+1)*G_N_MAX*32 - 1
+        EV_WORD          => inWord_r,
+        TIMESTAMP_64     => inTs_r((i+1)*64 - 1 downto i*64),
+        BATCH_VALID      => batchValidPerCh(i),
+        BATCH_READY      => batchReadyPerCh(i),
+        BATCH_ANCHOR_TS  => batchAnchorTsFlat((i+1)*64 - 1 downto i*64),
+        BATCH_CHANNEL    => batchChannelFlat((i+1)*8 - 1 downto i*8),
+        BATCH_N          => batchNFlat((i+1)*8 - 1 downto i*8),
+        BATCH_PAYLOAD    => batchPayloadFlat((i+1)*G_N_MAX*32 - 1
                                                 downto i*G_N_MAX*32)
       );
   end generate gen_batchers;
@@ -310,60 +317,60 @@ begin
   -- {1,2,3,6} map), so a malformed/unexpected id must never wedge the whole
   -- edge pipe. Range-safety is still an upstream invariant; this is the
   -- fail-safe.
-  ev_ch_id_w  <= to_integer(unsigned(EV_WORD(31 downto 27)));
-  dense_idx_w <= f_dense_idx(ev_ch_id_w);
+  evChIdW  <= to_integer(unsigned(EV_WORD(31 downto 27)));
+  denseIdxW <= f_dense_idx(evChIdW);
 
   -- ── DS-P2.153 input pipeline stage ──────────────────────────────────
   -- A mapped event is registered on the EV handshake; its batcher sees the
   -- registered copies one cycle later (C_EBA_INPUT_PIPE_STAGES). The stage
   -- drains the cycle its batcher is ready, and re-arms in that same cycle.
-  p_stage_fire : process(in_valid_r, in_sel_r, ev_ready_per_ch)
+  pr_stage_fire : process (all)
     variable v_fire : std_logic;
   begin
     v_fire := '0';
     for i in 0 to G_NUM_CHANNELS - 1 loop
-      if in_sel_r(i) = '1' and ev_ready_per_ch(i) = '1' then
+      if inSel_r(i) = '1' and evReadyPerCh(i) = '1' then
         v_fire := '1';
       end if;
     end loop;
-    stage_fire_w <= in_valid_r and v_fire;
-  end process p_stage_fire;
+    stageFireW <= inValid_r and v_fire;
+  end process pr_stage_fire;
 
-  in_ready_w <= (not in_valid_r) or stage_fire_w;
+  inReadyW <= (not inValid_r) or stageFireW;
 
   -- Unmapped id → drop-and-consume WITHOUT touching the stage (fail-safe, no
   -- deadlock — DS-P3.50 semantics unchanged; a stalled stage still consumes
   -- an unmapped event, since it never enters the register).
-  EV_READY <= in_ready_w when dense_idx_w >= 0
+  EV_READY <= inReadyW when denseIdxW /= C_NOHIT
               else '1';
 
-  p_input_stage : process(CLK)
+  pr_input_stage : process(CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
-        in_valid_r <= '0';
-        in_sel_r   <= (others => '0');
+        inValid_r <= '0';
+        inSel_r   <= (others => '0');
       else
-        if EV_VALID = '1' and in_ready_w = '1' and dense_idx_w >= 0 then
-          in_valid_r <= '1';
-          in_word_r  <= EV_WORD;
-          in_sel_r   <= (others => '0');
-          in_sel_r(dense_idx_w) <= '1';
+        if EV_VALID = '1' and inReadyW = '1' and denseIdxW /= C_NOHIT then
+          inValid_r <= '1';
+          inWord_r  <= EV_WORD;
+          inSel_r   <= (others => '0');
+          inSel_r(denseIdxW) <= '1';
           -- One identical, preserved copy of the resolved timestamp per
-          -- batcher (see the in_ts_r rationale above).
+          -- batcher (see the inTs_r rationale above).
           for i in 0 to G_NUM_CHANNELS - 1 loop
-            in_ts_r((i+1)*64 - 1 downto i*64) <= event_timestamp_w;
+            inTs_r((i+1)*64 - 1 downto i*64) <= eventTimestampW;
           end loop;
-        elsif stage_fire_w = '1' then
-          in_valid_r <= '0';
+        elsif stageFireW = '1' then
+          inValid_r <= '0';
         end if;
       end if;
     end if;
-  end process p_input_stage;
+  end process pr_input_stage;
 
   -- Demux the REGISTERED event to its batcher.
   gen_demux : for i in 0 to G_NUM_CHANNELS - 1 generate
-    ev_valid_per_ch(i) <= in_valid_r and in_sel_r(i);
+    evValidPerCh(i) <= inValid_r and inSel_r(i);
   end generate gen_demux;
 
   -- ── Fixed-priority arbiter (lowest index wins) ──────────────────────
@@ -371,7 +378,7 @@ begin
   -- a hostile workload surfaces starvation.
   --
   -- DS-P2.153: the arb runs over batch_valid MASKED by this cycle's capture
-  -- acknowledge, and its DECISION IS REGISTERED (grant_valid_r/grant_sel_r —
+  -- acknowledge, and its DECISION IS REGISTERED (grantValid_r/grantSel_r —
   -- the third declared pipeline stage, C_EBA_ARB_PIPE_STAGES). With the two
   -- other stages in, the fit's residual −2.2 ns class was exactly this cone:
   -- batcher state_r → BATCH_VALID → priority arb → capture decision fanning
@@ -379,35 +386,35 @@ begin
   -- The registered grant makes every select/enable a register output; the
   -- ack mask stops the just-captured (still-S_FLUSH-for-one-more-cycle)
   -- batcher from being granted, and thus captured, twice.
-  p_arb : process(batch_valid_per_ch, batch_ready_per_ch)
+  pr_arb : process (all)
     variable v_sel : integer range 0 to G_NUM_CHANNELS - 1;
     variable v_any : std_logic;
   begin
     v_sel := 0;
     v_any := '0';
     for i in 0 to G_NUM_CHANNELS - 1 loop
-      if v_any = '0' and batch_valid_per_ch(i) = '1'
-         and batch_ready_per_ch(i) = '0' then
+      if v_any = '0' and batchValidPerCh(i) = '1'
+         and batchReadyPerCh(i) = '0' then
         v_sel := integer(i);
         v_any := '1';
       end if;
     end loop;
-    sel_w       <= v_sel;
-    any_valid_w <= v_any;
-  end process p_arb;
+    selW       <= v_sel;
+    anyValidW <= v_any;
+  end process pr_arb;
 
-  p_grant : process(CLK)
+  pr_grant : process(CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
-        grant_valid_r <= '0';
-        grant_sel_r   <= 0;
+        grantValid_r <= '0';
+        grantSel_r   <= 0;
       else
-        grant_valid_r <= any_valid_w;
-        grant_sel_r   <= sel_w;
+        grantValid_r <= anyValidW;
+        grantSel_r   <= selW;
       end if;
     end if;
-  end process p_grant;
+  end process pr_grant;
 
   -- ── DS-P2.153 output pipeline stage (store-and-forward) ─────────────
   -- With the input stage in, the measured PF-F0 fit's worst class MOVED to
@@ -427,37 +434,37 @@ begin
   -- buffering; per-batcher order unchanged; arbitration priority unchanged
   -- (evaluated at capture). Adds the second declared latency cycle
   -- (C_EBA_OUTPUT_PIPE_STAGES; EBA-REQ-40).
-  out_fire_w    <= out_valid_r and FR_READY;
-  out_capture_w <= grant_valid_r and ((not out_valid_r) or out_fire_w);
+  outFireW    <= outValid_r and FR_READY;
+  outCaptureW <= grantValid_r and ((not outValid_r) or outFireW);
 
-  p_output_stage : process(CLK)
+  pr_output_stage : process(CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
-        out_valid_r <= '0';
+        outValid_r <= '0';
       else
-        if out_capture_w = '1' then
-          out_valid_r   <= '1';
-          out_ts_r      <= batch_anchor_ts_flat((grant_sel_r + 1) * 64 - 1 downto grant_sel_r * 64);
-          out_id_r      <= batch_channel_flat((grant_sel_r + 1) * 8 - 1 downto grant_sel_r * 8);
-          out_n_r       <= batch_n_flat((grant_sel_r + 1) * 8 - 1 downto grant_sel_r * 8);
-          out_payload_r <= batch_payload_flat((grant_sel_r + 1) * G_N_MAX * 32 - 1
-                                               downto grant_sel_r * G_N_MAX * 32);
-        elsif out_fire_w = '1' then
-          out_valid_r <= '0';
+        if outCaptureW = '1' then
+          outValid_r   <= '1';
+          outTs_r      <= batchAnchorTsFlat((grantSel_r + 1) * 64 - 1 downto grantSel_r * 64);
+          outId_r      <= batchChannelFlat((grantSel_r + 1) * 8 - 1 downto grantSel_r * 8);
+          outN_r       <= batchNFlat((grantSel_r + 1) * 8 - 1 downto grantSel_r * 8);
+          outPayload_r <= batchPayloadFlat((grantSel_r + 1) * G_N_MAX * 32 - 1
+                                               downto grantSel_r * G_N_MAX * 32);
+        elsif outFireW = '1' then
+          outValid_r <= '0';
         end if;
       end if;
     end if;
-  end process p_output_stage;
+  end process pr_output_stage;
 
   -- ── Registered outputs ──────────────────────────────────────────────
   -- AMBA §2.7.1 parity with the batcher: VALID low during reset even though
-  -- out_valid_r resets synchronously.
-  FR_VALID         <= '1' when (out_valid_r = '1' and RST = '0') else '0';
-  FR_TIMESTAMP     <= out_ts_r;
-  FR_DATALOGGER_ID    <= out_id_r;
-  FR_PAYLOAD_WORDS <= out_n_r;
-  FR_PAYLOAD       <= out_payload_r;
+  -- outValid_r resets synchronously.
+  FR_VALID         <= '1' when (outValid_r = '1' and RST = '0') else '0';
+  FR_TIMESTAMP     <= outTs_r;
+  FR_DATALOGGER_ID    <= outId_r;
+  FR_PAYLOAD_WORDS <= outN_r;
+  FR_PAYLOAD       <= outPayload_r;
 
   -- Constant per-frame metadata for EDGE_BATCH frames.
   FR_MSG_CLASS <= C_CLASS_DATA;
@@ -466,12 +473,12 @@ begin
 
   -- Acknowledge the selected batcher on CAPTURE (not on the framer's
   -- accept): the batch now lives in out_*_r, so the batcher is free.
-  p_ready_route : process(out_capture_w, grant_sel_r)
+  pr_ready_route : process (all)
   begin
-    batch_ready_per_ch <= (others => '0');
-    if out_capture_w = '1' then
-      batch_ready_per_ch(grant_sel_r) <= '1';
+    batchReadyPerCh <= (others => '0');
+    if outCaptureW = '1' then
+      batchReadyPerCh(grantSel_r) <= '1';
     end if;
-  end process p_ready_route;
+  end process pr_ready_route;
 
 end architecture rtl;

@@ -240,7 +240,7 @@ dependencies:
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_xpm_body.vhd
     - libs/routertl/rr_ddr_stream/rtl/support/xilinx/rr_fifo_async_mixed_xpm_body.vhd
   url: https://github.com/djmazure/rr-ddr-stream.git
-locked_at: '2026-12-02T07:12:16+00:00'
+locked_at: '2026-12-02T15:15:34+00:00'
 package_constraints:
 - kind: xdc
   path: libs/routertl/rea/constraints/rr_rea_scoped.xdc
@@ -368,7 +368,7 @@ resolved_hierarchy:
   - hw/rtl/de25/deepskopion_de25_top.vhd
   top: deepskopion_de25_top
 sdk:
-  commit: 379830f553b67f050180bb0b45147b2d45ab35f3
+  commit: d40224584ed11c3af428973524ebbb4015ccdaa7
   dirty: false
   dirty_path_count: 0
   dirty_paths: []
@@ -396,27 +396,27 @@ sources:
 - path: hw/rtl/datalogger/i2c/i2c_slave.vhd
   sha256: 475bf1297b5d477f55f18b0d130b98e42d1153dad72ed36f242d4cfe40442e97
 - path: hw/rtl/datalogger/infra/arbiter/arbiter.vhd
-  sha256: af1a7c73f2310824ec664e7209269b0aa9b5bad06fe42f3679bdce54118591b7
+  sha256: c11bf1b7b7d90b6767a89298c3d700a0735090dc17d9b1b23e79144920f8bb6e
 - path: hw/rtl/datalogger/infra/config_control/config_control.vhd
-  sha256: e1aa74814849f6ad1cb752fb84a2565909f8d40504dd83dd37d65c614ca3b59a
+  sha256: 905ebc4d328eb6ec3b92b677eaeca25e79a510ce56d0875492cd28ce94a0c58e
 - path: hw/rtl/datalogger/infra/datalogger_gather/datalogger_gather.vhd
   sha256: ce400771a43546e7e9a4c956cfdf592485a420638fc6af6e7be265f083a96d69
 - path: hw/rtl/datalogger/infra/datalogger_lifecycle/datalogger_lifecycle.vhd
-  sha256: 25d965bc1e9bc6a8b5a7d0573abb366941e07de3b5fdd2ae3a8174494eda23ef
+  sha256: a550b5f6f95c3eca5cd9ee7645a3d3aa239db805f9d439ef2a2e9dfa70beb73f
 - path: hw/rtl/datalogger/infra/edge_batcher/edge_batcher.vhd
-  sha256: 958217b2087557b56c09d1702cea325292fc9228ed1512124b9c21f2a4f7c260
+  sha256: b882f6a4fe188bcdf894c1bd6cdfdd0adc5fe48c0d6f8a7be4e849cad49dd09d
 - path: hw/rtl/datalogger/infra/edge_batcher_aggregator/edge_batcher_aggregator.vhd
-  sha256: e10975fd490ba62ee8e8de62e9a3a4a370cdbafbfa26d5fcba9df4875ed286f3
+  sha256: db69f16dc651198646601451d582ebb0d98c33a8b8dba7dd2551e7a47145c7c6
 - path: hw/rtl/datalogger/infra/error_event_bank/error_event_bank.vhd
-  sha256: 23b98d36b11e0a52a2f3fc9e79115d113283babe37747f6b3eda71bcbed8bea9
+  sha256: 7429e0abde4ddcce67dab676b35d1c2f463810a31f77703071f3857c9639dd83
 - path: hw/rtl/datalogger/infra/error_event_emitter/error_event_emitter.vhd
-  sha256: c064d90919a20895ad45f723bebef9e4d7b23162400323a0c889aa2ade6cb22b
+  sha256: 444f6e009a48c18dca3f23967104b15a48638e04a8aa50857a10248e154240ae
 - path: hw/rtl/datalogger/infra/maxfreq_event_bank/maxfreq_event_bank.vhd
-  sha256: f74ca1be14b29b5fbf2e6ac71bdfdaa2a747ba55c14b4e3e2e9110664030264e
+  sha256: e601c8c73dd157ed929533bab0eca02759bb8727a64ae2e1874004e55e2e8c37
 - path: hw/rtl/datalogger/infra/maxfreq_event_emitter/maxfreq_event_emitter.vhd
-  sha256: f2d62181243dd0729f3c4a50f14bc2d51892ed14e5e5297ea570b213694fbff6
+  sha256: c0c75fc88b985d63e6cb6d75c56acdf3f79250a7b40c814f2f36ecc063e59a2d
 - path: hw/rtl/datalogger/infra/zs_msg_framer/zs_msg_framer.vhd
-  sha256: e9fa6bd5d68a5430cb823b86415d7300cb45653693e7dc6ab795d4208ad96b63
+  sha256: 83e951c4aa926033cde2fb27695e554f7060075fc819455a7fc92fc0648276a1
 - path: hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd
   sha256: 308c489875a0f050b7f9f65c2ce04b6949712346856ac8c02ffc752ccd8b2201
 - path: hw/rtl/datalogger/qspi/qspi_datalogger.vhd
@@ -480,11 +480,11 @@ sources:
 - path: hw/rtl/regbank/system_regbank_wrapper.vhd
   sha256: bb3523e7e0230721dde47c365374df60a431abdf3ff938ecd2bf2c02d4dfac97
 - path: hw/rtl/responder/i2c_injector.vhd
-  sha256: c9965d892fe67777a93234ee6c206bd0747a2543b30f2b1923057887865139da
+  sha256: b2cb9e751243237c2c5c1c1ecb92389838861b08919301ae8adfb0f9ae491887
 - path: hw/rtl/responder/spi_injector.vhd
-  sha256: 0602001d3c92a54cfe675fd6914aedbb9e21f336d30c6af0564cdf08beae070f
+  sha256: de09c80c92dfa0312d851a803dffd4b8eef30f1a63678fc42ca99de52b660a28
 - path: hw/rtl/responder/spi_slave.vhd
-  sha256: 21e6b3c2f948acb4fc74f682ca67bf7dc509e6af7e43b31ed7775e1decae3b08
+  sha256: 9c2f0e176b020054491f149fecafcd06b32e13082ef2a8d71ada7319da50f2b8
 - path: hw/rtl/ring_watermark.vhd
   sha256: 715c8d18ea13ec0911e7d8a1d745fe609f285b7ed370e115026e595a5306c094
 - path: hw/rtl/stimulus/ds_stimulus_gen.vhd

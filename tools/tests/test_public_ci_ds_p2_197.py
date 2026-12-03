@@ -140,7 +140,10 @@ def test_the_workflow_installs_the_simulator_the_lock_records():
     for lock_path in target_locks:
         lock = yaml.safe_load(lock_path.read_text(encoding="utf-8"))
         sim = lock["simulation"]["simulator"]
-        assert f"rr eda install {sim}" in runs, (lock_path.name, sim, runs)
+        # DS-P2.417: a step's whole run text is the install, with an optional sudo and at most --yes (CI has no
+        # terminal for the installer's sudo notice); anything else does not count (T1 rv-f046f76f20, rv-125a651f76)
+        ok = {f"{p}rr eda install {sim}{q}" for p in ("", "sudo ") for q in ("", " --yes")}
+        assert any(str(r).strip() in ok for r in runs), (lock_path.name, sim, runs)
 
 
 def test_rr_installed_tools_are_on_path_before_they_are_used():

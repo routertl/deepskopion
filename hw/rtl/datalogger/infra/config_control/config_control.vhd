@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : config_control
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-06-30
 -- Last update: 2025-06-30
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: Config Control. Manages the configuration and control signals
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -66,9 +68,10 @@ entity config_control is
       -- see DATALOGGER_CONFIG in project_regbank.yml.
       CAPTURE_RST   : out std_logic
       );
-end config_control;
+end entity config_control;
 
--- The config bus is not guaranteed to come back to 0 in the next cycle. This module will latch the configuration will apply it until the same ID is issued again.
+-- The config bus is not guaranteed to come back to 0 in the next cycle. This module will latch the configuration
+-- will apply it until the same ID is issued again.
 architecture rtl of config_control is
 
   signal config_r           : std_logic_vector(G_CONFIG_WIDTH-1 downto 0)                := (others => '0');
@@ -92,7 +95,7 @@ begin
   -- and the enable SILENTLY failed to latch (DS-P3.32 / hint H.106). Computing
   -- the match in-process from the same CONFIG read removes the skew entirely;
   -- the 2-cycle latch timing is unchanged for the clean (register-driven) case.
-  REG_CONFIG: process(CLK)
+  pr_reg_config: process(CLK)
   begin
     if rising_edge(CLK) then
       config_r        <= CONFIG;
@@ -114,7 +117,7 @@ begin
         devConfiguration_r <= (others => '0');
       end if;
     end if;
-  end process;
+  end process pr_reg_config;
 
   CONFIG_OUT <= devConfiguration_r;
 
@@ -122,4 +125,4 @@ begin
   -- whenever it is disabled or the whole block is under global reset.
   CAPTURE_RST  <= RST or (not devConfiguration_r(0));
 
-end rtl;
+end architecture rtl;

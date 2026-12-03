@@ -49,7 +49,7 @@ jobs:
         # container's root shell does not have on PATH.
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install GHDL for lint
-        run: rr eda install ghdl
+        run: rr eda install ghdl --yes
       - name: Install the SD-card image tools
         # tools/pfsoc_boot_media.py builds the PolarFire SD image root-free with
         # mtools (mformat, mcopy, mtype), e2fsprogs (mke2fs, debugfs) and sfdisk.
@@ -61,7 +61,9 @@ jobs:
       - name: Install NVC for the simulation tests
         # project.yml names nvc as the simulator; the desk tests that run
         # rr sim need it. rr builds it, after the apt-get update above.
-        run: rr eda install nvc
+        # --yes: a CI step has no terminal, so the installer's sudo
+        # "Continue?" notice would abort the step.
+        run: rr eda install nvc --yes
       - name: Fetch the locked packages
         run: rr workspace sync
       - name: Project keys are in this RouteRTL release's schema

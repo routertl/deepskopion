@@ -161,7 +161,7 @@ class SpiInjectorTb:
 
     def miso_t(self) -> int:
         """Read the slave's MISO tri-state enable directly."""
-        return int(self.dut.i_injector.u_slave.MISO_T.value)
+        return int(self.dut.i_injector.i_slave.MISO_T.value)
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -408,7 +408,7 @@ async def test_push_straight_after_a_transaction_is_kept(dut):
     wr_rise, wr_fall = [], []
 
     async def watch_wr():
-        sig = dut.i_injector.fifo_wr_en
+        sig = dut.i_injector.fifoWrEn
         while True:
             await Edge(sig)
             (wr_rise if int(sig.value) == 1 else wr_fall).append(get_sim_time("ps"))

@@ -87,8 +87,8 @@ async def _check(dut, arm_route):
                 int(core.spi0_bus_sclk_w.value), int(core.spi0_cs_gpio_w.value),
                 int(core.spi0_bus_miso_w.value),
                 int(core.spi_inj_miso_o_w.value), int(core.spi_inj_miso_t_w.value),
-                int(inj.fifo_empty.value), int(inj.fifo_data_cnt.value),
-                int(inj.fifo_rd_en_slave.value)))
+                int(inj.fifoEmpty.value), int(inj.fifoDataCnt.value),
+                int(inj.fifoRdEnSlave.value)))
 
     task = cocotb.start_soon(monitor())
 

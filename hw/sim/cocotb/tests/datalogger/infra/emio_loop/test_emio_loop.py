@@ -44,7 +44,7 @@ faithful I2C master, `AsyncOpenDrainI2cMaster`:
 
 INSTRUMENTATION: each iteration samples the DUT-internal i2c_slave signals
 (i2cGlitchError_r, fsmI2c_r, sdaShiftReg_r, cntSamples_r, errorIntFifo_r) via
-hierarchical access (dut.u_i2c_injector.u_slave.<sig>) and logs whether a
+hierarchical access (dut.u_i2c_injector.i_slave.<sig>) and logs whether a
 glitch-error pulsed and whether the FSM jumped back to I2C_WAIT_START
 mid-transfer — so a failure can be CORRELATED with the PR_GLITCH hypothesis.
 
@@ -287,7 +287,7 @@ class AsyncOpenDrainI2cMaster:
 class SlaveProbe:
     """Best-effort hierarchical handle onto the i2c_slave internals.
 
-    Path from the tb top:  u_i2c_injector → u_slave → <signal>.
+    Path from the tb top:  u_i2c_injector → i_slave → <signal>.
     If the simulator does not expose a given signal, that field stays None
     and is reported as 'n/a' (we never silently pretend it didn't fire).
     """
@@ -300,7 +300,7 @@ class SlaveProbe:
         self.h = {}
         self._available = False
         try:
-            slave = dut.u_i2c_injector.u_slave
+            slave = dut.u_i2c_injector.i_slave
             self._available = True
         except Exception as e:  # noqa: BLE001 — diagnostic, re-logged
             self.log.warning(f"SlaveProbe: hierarchy access FAILED: {e!r}")
@@ -560,7 +560,7 @@ async def test_i2c_loop_reads_deadbeef(dut):
 
     probe = SlaveProbe(dut, tb.env.log)
     if probe.available:
-        tb.env.log.info("SlaveProbe: hierarchy access OK (u_i2c_injector.u_slave)")
+        tb.env.log.info("SlaveProbe: hierarchy access OK (u_i2c_injector.i_slave)")
     else:
         tb.env.log.warning(
             "SlaveProbe: i2c_slave internals NOT reachable — glitch/FSM "

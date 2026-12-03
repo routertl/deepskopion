@@ -1,5 +1,8 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
+-- Standard   : VHDL-2008
 -- File       : edge_batcher.vhd
 -- Description: Per-channel batching FSM for the EDGE_BATCH zs_msg payload
 --              (DS-P2.47). Accumulates up to G_N_MAX edge_event entries
@@ -110,7 +113,7 @@ architecture rtl of edge_batcher is
   -- overflow fires the true delta is < 2^16, so its low 16 bits equal
   -- cur[15:0] - anchor[15:0] mod 2^16. Values are bit-identical; the 64-bit
   -- add moves onto the anchor-load register path where it has a full cycle.
-  signal ovf_threshold_r : unsigned(63 downto 0) := (others => '0');
+  signal ovfThreshold_r : unsigned(63 downto 0) := (others => '0');
 
   -- Count of valid entries currently in the buffer (0..G_N_MAX).
   signal n_r : natural range 0 to G_N_MAX := 0;
@@ -119,98 +122,98 @@ architecture rtl of edge_batcher is
   signal idle_r : natural range 0 to G_T_FLUSH_CYCLES := 0;
 
   -- Packed payload buffer.
-  signal payload_buf_r : std_logic_vector(G_N_MAX*32 - 1 downto 0)
+  signal payloadBuf_r : std_logic_vector(G_N_MAX*32 - 1 downto 0)
                        := (others => '0');
 
   -- Parked-overflow stash. Holds one event that triggered a
   -- delta-overflow flush; consumed as the first entry of the next batch.
-  signal pending_valid_r : std_logic := '0';
-  signal pending_word_r  : std_logic_vector(31 downto 0) := (others => '0');
-  signal pending_ts_r    : unsigned(63 downto 0)         := (others => '0');
+  signal pendingValid_r : std_logic := '0';
+  signal pendingWord_r  : std_logic_vector(31 downto 0) := (others => '0');
+  signal pendingTs_r    : unsigned(63 downto 0)         := (others => '0');
 
   -- ── Combinational helpers ────────────────────────────────────────────────
-  signal cur_ts_u  : unsigned(63 downto 0);
-  signal delta16_u : unsigned(15 downto 0);
-  signal overflow_w : std_logic;
-  signal flags_w   : std_logic_vector(7 downto 0);
-  signal entry_w   : std_logic_vector(31 downto 0);
-  signal ready_w   : std_logic;
-  signal handshake_w : std_logic;
+  signal curTsU  : unsigned(63 downto 0);
+  signal delta16U : unsigned(15 downto 0);
+  signal overflowW : std_logic;
+  signal flagsW   : std_logic_vector(7 downto 0);
+  signal entryW   : std_logic_vector(31 downto 0);
+  signal readyW   : std_logic;
+  signal handshakeW : std_logic;
 
 begin
 
-  cur_ts_u <= unsigned(TIMESTAMP_64);
-  -- 16-bit entry delta (see ovf_threshold_r rationale above: exact whenever
-  -- overflow_w does not fire; anchor only meaningful when n_r > 0).
-  delta16_u <= cur_ts_u(15 downto 0) - anchor_r(15 downto 0) when n_r > 0
+  curTsU <= unsigned(TIMESTAMP_64);
+  -- 16-bit entry delta (see ovfThreshold_r rationale above: exact whenever
+  -- overflowW does not fire; anchor only meaningful when n_r > 0).
+  delta16U <= curTsU(15 downto 0) - anchor_r(15 downto 0) when n_r > 0
                else (others => '0');
 
   -- A new event's delta would overflow the 16-bit ts_delta field: one
   -- comparator against the registered anchor + 0x1_0000 threshold. Only
   -- meaningful while a batch is open (n_r > 0); when n_r = 0, the
   -- incoming event becomes the new anchor and the delta is 0.
-  overflow_w <= '1' when (n_r > 0 and cur_ts_u >= ovf_threshold_r)
+  overflowW <= '1' when (n_r > 0 and curTsU >= ovfThreshold_r)
                 else '0';
 
   -- Compose the 4-byte entry for the candidate event.
   -- EV_WORD bit map (matches edge_datalogger.vhd):
   --   [26] = S, [25] = F, [24] = E
-  flags_w <= "00000" & EV_WORD(26) & EV_WORD(25) & EV_WORD(24);
+  flagsW <= "00000" & EV_WORD(26) & EV_WORD(25) & EV_WORD(24);
 
-  entry_w <= flags_w &                                          -- [31:24]
+  entryW <= flagsW &                                          -- [31:24]
              std_logic_vector(to_unsigned(G_CHANNEL_ID, 8)) &   -- [23:16]
-             std_logic_vector(delta16_u);                      -- [15: 0]
+             std_logic_vector(delta16U);                      -- [15: 0]
 
   -- EV_READY signals the FSM's willingness to accept on this cycle —
   -- combinational on state alone (NOT gated by EV_VALID, per the
   -- standard handshake contract). The overflow case still asserts
   -- READY: we accept the event into the pending stash and close the
   -- current batch, so the producer sees one clean handshake.
-  ready_w <= '1' when state_r = S_IDLE
+  readyW <= '1' when state_r = S_IDLE
              else '1' when (state_r = S_ACCUM and n_r < G_N_MAX)
              else '0';
 
-  handshake_w <= EV_VALID and ready_w;
+  handshakeW <= EV_VALID and readyW;
 
   -- ── Outputs ──────────────────────────────────────────────────────────────
-  EV_READY        <= ready_w;
+  EV_READY        <= readyW;
   -- AMBA §2.7.1: VALID must be LOW during reset. state_r resets SYNCHRONOUSLY, so a
   -- reset asserted mid-flush would otherwise hold BATCH_VALID high for one cycle.
   BATCH_VALID     <= '1' when (state_r = S_FLUSH and RST = '0') else '0';
   BATCH_ANCHOR_TS <= std_logic_vector(anchor_r);
   BATCH_CHANNEL   <= std_logic_vector(to_unsigned(G_CHANNEL_ID, 8));
   BATCH_N         <= std_logic_vector(to_unsigned(n_r, 8));
-  BATCH_PAYLOAD   <= payload_buf_r;
+  BATCH_PAYLOAD   <= payloadBuf_r;
 
   -- ── Sequential FSM ───────────────────────────────────────────────────────
-  p_fsm : process(CLK)
+  pr_fsm : process(CLK)
     variable v_write_slot : natural range 0 to G_N_MAX - 1;
   begin
     if rising_edge(CLK) then
       if RST = '1' then
         state_r         <= S_IDLE;
         anchor_r        <= (others => '0');
-        ovf_threshold_r <= (others => '0');
+        ovfThreshold_r <= (others => '0');
         n_r             <= 0;
         idle_r          <= 0;
-        payload_buf_r   <= (others => '0');
-        pending_valid_r <= '0';
+        payloadBuf_r   <= (others => '0');
+        pendingValid_r <= '0';
       else
         case state_r is
 
           ----------------------------------------------------------
           when S_IDLE =>
-            -- IDLE means n_r = 0, no pending. (pending_valid_r is
+            -- IDLE means n_r = 0, no pending. (pendingValid_r is
             -- consumed inline at the S_FLUSH → S_ACCUM transition
-            -- below, so we never observe pending_valid_r = '1' here.)
-            if handshake_w = '1' then
-              anchor_r        <= cur_ts_u;
+            -- below, so we never observe pendingValid_r = '1' here.)
+            if handshakeW = '1' then
+              anchor_r        <= curTsU;
               -- 64-bit add on the register-load path (full cycle). Wrap of
               -- the 64-bit tick counter (5849 years @100 MHz) can misjudge
               -- overflow for one batch near the wrap point — accepted.
-              ovf_threshold_r <= cur_ts_u + to_unsigned(16#1_0000#, 64);
-              payload_buf_r(31 downto 0) <=
-                flags_w &
+              ovfThreshold_r <= curTsU + to_unsigned(16#1_0000#, 64);
+              payloadBuf_r(31 downto 0) <=
+                flagsW &
                 std_logic_vector(to_unsigned(G_CHANNEL_ID, 8)) &
                 X"0000";
               n_r             <= 1;
@@ -222,24 +225,24 @@ begin
           when S_ACCUM =>
             -- Priority: delta-overflow flush > capacity flush > timer
             -- flush > normal accumulation. Overflow + capacity both
-            -- gated by a handshake firing (handshake_w); timer fires
-            -- only when idle. Note: ready_w is high in S_ACCUM iff
-            -- n_r < G_N_MAX, so handshake_w being '1' here always
+            -- gated by a handshake firing (handshakeW); timer fires
+            -- only when idle. Note: readyW is high in S_ACCUM iff
+            -- n_r < G_N_MAX, so handshakeW being '1' here always
             -- means n_r < G_N_MAX (no need to recheck).
-            if handshake_w = '1' and overflow_w = '1' then
+            if handshakeW = '1' and overflowW = '1' then
               -- The handshake fires (producer sees ack and drops
               -- VALID), but the event lands in the pending stash —
               -- not in the current batch. The open batch closes;
               -- the parked event re-emerges as the new batch's
               -- anchor on the FLUSH → ACCUM transition.
-              pending_valid_r <= '1';
-              pending_word_r  <= EV_WORD;
-              pending_ts_r    <= cur_ts_u;
+              pendingValid_r <= '1';
+              pendingWord_r  <= EV_WORD;
+              pendingTs_r    <= curTsU;
               state_r         <= S_FLUSH;
-            elsif handshake_w = '1' then
+            elsif handshakeW = '1' then
               v_write_slot := n_r;
-              payload_buf_r((v_write_slot + 1) * 32 - 1 downto v_write_slot * 32)
-                <= entry_w;
+              payloadBuf_r((v_write_slot + 1) * 32 - 1 downto v_write_slot * 32)
+                <= entryW;
               if n_r + 1 = G_N_MAX then
                 -- Capacity flush.
                 n_r     <= G_N_MAX;
@@ -262,36 +265,38 @@ begin
           ----------------------------------------------------------
           when S_FLUSH =>
             if BATCH_READY = '1' then
-              if pending_valid_r = '1' then
+              if pendingValid_r = '1' then
                 -- A parked overflow event needs to start the next
                 -- batch. Consume it inline (FLUSH → ACCUM directly,
                 -- skipping IDLE) so the producer's still-asserted
                 -- VALID line — if any — isn't re-admitted as a
                 -- duplicate event during a transient IDLE pass.
-                anchor_r        <= pending_ts_r;
-                ovf_threshold_r <= pending_ts_r + to_unsigned(16#1_0000#, 64);
-                payload_buf_r   <= (others => '0');
-                payload_buf_r(31 downto 0) <=
-                  ("00000" & pending_word_r(26) & pending_word_r(25)
-                           & pending_word_r(24)) &
+                anchor_r        <= pendingTs_r;
+                ovfThreshold_r <= pendingTs_r + to_unsigned(16#1_0000#, 64);
+                payloadBuf_r   <= (others => '0');
+                payloadBuf_r(31 downto 0) <=
+                  ("00000" & pendingWord_r(26) & pendingWord_r(25)
+                           & pendingWord_r(24)) &
                   std_logic_vector(to_unsigned(G_CHANNEL_ID, 8)) &
                   X"0000";
                 n_r             <= 1;
                 idle_r          <= 0;
-                pending_valid_r <= '0';
+                pendingValid_r <= '0';
                 state_r         <= S_ACCUM;
               else
                 -- Empty out → IDLE.
                 n_r           <= 0;
                 idle_r        <= 0;
-                payload_buf_r <= (others => '0');
+                payloadBuf_r <= (others => '0');
                 state_r       <= S_IDLE;
               end if;
             end if;
 
+          when others =>
+            null;
         end case;
       end if;
     end if;
-  end process p_fsm;
+  end process pr_fsm;
 
 end architecture rtl;

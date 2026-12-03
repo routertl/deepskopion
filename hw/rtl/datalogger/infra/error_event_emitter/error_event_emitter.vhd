@@ -1,6 +1,10 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
--- error_event_emitter.vhd  —  DS-P3.70 piece 3 (in-band error provenance)
+-- File       : error_event_emitter.vhd
+-- Standard   : VHDL-2008
+-- Description: DS-P3.70 piece 3 (in-band error provenance)
 -------------------------------------------------------------------------------
 -- Turns an out-of-band, monotonically-rising loss counter (e.g. ERR_CNT_EDGE,
 -- which DS-P3.24 made = the edge internal-FIFO lost-edge count) into a RATE-
@@ -57,19 +61,19 @@ entity error_event_emitter is
 end entity error_event_emitter;
 
 architecture rtl of error_event_emitter is
-  signal flush_cnt_r : unsigned(31 downto 0) := (others => '0');
-  signal last_cnt_r  : unsigned(31 downto 0) := (others => '0');  -- ERR_CNT at last report
+  signal flushCnt_r : unsigned(31 downto 0) := (others => '0');
+  signal lastCnt_r  : unsigned(31 downto 0) := (others => '0');  -- ERR_CNT at last report
   signal snap_r      : unsigned(31 downto 0) := (others => '0');  -- ERR_CNT snapshot for pending report
   signal delta_r     : unsigned(31 downto 0) := (others => '0');  -- lost_count to send
   signal ts_r        : std_logic_vector(63 downto 0) := (others => '0');
   signal pending_r   : std_logic := '0';
 begin
-  process (CLK)
+  pr_emit : process (CLK)
   begin
     if rising_edge(CLK) then
       if RST = '1' then
-        flush_cnt_r <= (others => '0');
-        last_cnt_r  <= (others => '0');
+        flushCnt_r <= (others => '0');
+        lastCnt_r  <= (others => '0');
         snap_r      <= (others => '0');
         delta_r     <= (others => '0');
         ts_r        <= (others => '0');
@@ -77,26 +81,26 @@ begin
       else
         -- Flush timer: every G_FLUSH_CYCLES, latch a coalesced report if the
         -- count advanced and no report is already in flight.
-        if flush_cnt_r = to_unsigned(G_FLUSH_CYCLES - 1, flush_cnt_r'length) then
-          flush_cnt_r <= (others => '0');
-          if pending_r = '0' and unsigned(ERR_CNT) /= last_cnt_r then
+        if flushCnt_r = to_unsigned(G_FLUSH_CYCLES - 1, flushCnt_r'length) then
+          flushCnt_r <= (others => '0');
+          if pending_r = '0' and unsigned(ERR_CNT) /= lastCnt_r then
             snap_r    <= unsigned(ERR_CNT);
-            delta_r   <= unsigned(ERR_CNT) - last_cnt_r;   -- mod 2^32 wraparound
+            delta_r   <= unsigned(ERR_CNT) - lastCnt_r;   -- mod 2^32 wraparound
             ts_r      <= TIMESTAMP;
             pending_r <= '1';
           end if;
         else
-          flush_cnt_r <= flush_cnt_r + 1;
+          flushCnt_r <= flushCnt_r + 1;
         end if;
 
         -- Report handshake: advance the baseline only once the framer accepts.
         if pending_r = '1' and FR_READY = '1' then
-          last_cnt_r <= snap_r;
+          lastCnt_r <= snap_r;
           pending_r  <= '0';
         end if;
       end if;
     end if;
-  end process;
+  end process pr_emit;
 
   FR_VALID      <= pending_r;
   FR_DATALOGGER_ID <= G_DATALOGGER_ID;

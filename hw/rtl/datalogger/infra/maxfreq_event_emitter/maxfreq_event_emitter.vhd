@@ -1,6 +1,10 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
--- maxfreq_event_emitter.vhd  —  DS-P3.117 (in-band per-line max-frequency)
+-- File       : maxfreq_event_emitter.vhd
+-- Standard   : VHDL-2008
+-- Description: DS-P3.117 (in-band per-line max-frequency)
 -------------------------------------------------------------------------------
 -- Turns one edge_datalogger's latched max-frequency datum (ED_MAX_INTERVAL, the
 -- SMALLEST validated edge-to-edge interval in CLK ticks, + the ED_MAX_NEW pulse
@@ -84,7 +88,7 @@ architecture rtl of maxfreq_event_emitter is
     & std_logic_vector(to_unsigned(G_IVAL_WIDTH, 8))           -- ival_width
     & G_DATALOGGER_ID;                                            -- channel
 begin
-  process (CLK)
+  pr_emit : process (CLK)
     variable v_trigger : std_logic;
   begin
     if rising_edge(CLK) then
@@ -111,7 +115,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+  end process pr_emit;
 
   FR_VALID      <= pending_r;
   FR_DATALOGGER_ID <= G_DATALOGGER_ID;

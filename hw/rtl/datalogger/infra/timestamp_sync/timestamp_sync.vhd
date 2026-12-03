@@ -1,4 +1,6 @@
 -- rr unknown-llm (AI-generated)
+-- SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : timestamp_sync
 -- Project    : datalogger
@@ -9,7 +11,7 @@
 -- Created    : 2025-06-18
 -- Last update: 2025-06-18
 -- Platform   :
--- Standard   : VHDL'08
+-- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 -- Description: Sends messages with the upper part of the timestamp, every 16ms
 -------------------------------------------------------------------------------
@@ -23,7 +25,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use IEEE.MATH_REAL.all;
+use ieee.math_real.all;
 use ieee.std_logic_misc.all;
 
 library tich;
@@ -52,10 +54,10 @@ entity timestamp_sync is
     TS_ERRORS  : out std_logic_vector(G_TS_ERROR_WIDTH-1 downto 0)
     --
   );
-end timestamp_sync;
+end entity timestamp_sync;
 
 
-architecture behavioral of timestamp_sync is
+architecture rtl of timestamp_sync is
 
   ---------------------------------------------------------------------------
   -- Constants
@@ -63,8 +65,10 @@ architecture behavioral of timestamp_sync is
   constant C_ID_EXTENSION         : std_logic_vector(1 downto 0) := "00"; -- DJM: 02/09/2025, ID 31 is now shared
   constant C_PAYLOAD_CODE         : std_logic_vector(2 downto 0) := "100";
   constant C_INTERNAL_DEVID_WIDTH : natural := G_TS_ID_WIDTH + C_ID_EXTENSION'length;
-  constant C_INTERNAL_DEVID       : natural := to_integer(to_unsigned(G_TS_DEV_ID, G_TS_ID_WIDTH) & unsigned(C_ID_EXTENSION));
-  constant C_RESERVED_BITS        : std_logic_vector(C_DATALOGGER_MSG_WIDTH - G_TIMESTAMP_SLICE - 8 - 1 downto 0) := (others => '0');
+  constant C_INTERNAL_DEVID       : natural :=
+    to_integer(to_unsigned(G_TS_DEV_ID, G_TS_ID_WIDTH) & unsigned(C_ID_EXTENSION));
+  constant C_RESERVED_BITS        :
+    std_logic_vector(C_DATALOGGER_MSG_WIDTH - G_TIMESTAMP_SLICE - 8 - 1 downto 0) := (others => '0');
 
   ----------------------------------------------------------------------------
   -- Signals
@@ -114,14 +118,16 @@ begin
     -- alias
     msgHeader <= std_logic_vector(to_unsigned(G_TS_DEV_ID, G_TS_ID_WIDTH)) & C_PAYLOAD_CODE;
 
-    process(CLK)
+    pr_sync : process(CLK)
     begin
       if rising_edge(CLK) then
         tsMsgVld_r   <= '0';
         tsMsgError_r <= (others => '0');
         if configEnable = '1' then
           if timesyncEdge = '1' then
-            tsMsg_r    <= msgHeader & TIMESTAMP(G_TIMESTAMP_WIDTH - 1 downto G_TIMESTAMP_WIDTH - G_TIMESTAMP_SLICE) & C_RESERVED_BITS;
+            tsMsg_r    <= msgHeader &
+                          TIMESTAMP(G_TIMESTAMP_WIDTH - 1 downto G_TIMESTAMP_WIDTH - G_TIMESTAMP_SLICE) &
+                          C_RESERVED_BITS;
             tsMsgPending_r <= '1';
             if tsMsgPending_r = '1' then
               tsMsgError_r(0) <= '1';
@@ -137,11 +143,11 @@ begin
           tsMsgPending_r <= '0';
         end if;
       end if;
-    end process;
+    end process pr_sync;
 
     TS_MSG_OUT <= tsMsg_r;
     TS_MSG_VLD <= tsMsgVld_r;
 
     TS_ERRORS <= tsMsgError_r;
 
-end behavioral;
+end architecture rtl;
