@@ -1,0 +1,4 @@
+# Keys that tools/ci/rr_schema_keys.py accepts although `rr schema --json`
+# does not list them. Each line: <dotted key> <ticket> <reason>.
+# A line whose key no longer appears, or that the schema now lists, is reported.
+linux.kernel_config_fragments RTL-P2.2169 read by rr linux (PolarFire SoC kernel); missing from rr schema

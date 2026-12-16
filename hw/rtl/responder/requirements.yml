@@ -1,0 +1,262 @@
+# responder — Requirements catalog (contract-first per ROUTERTL convention)
+#
+# Each RESP-REQ-N is referenced by ≥1 cocotb test in
+# hw/sim/cocotb/tests/responder/test_*.py via @requires("RESP-REQ-N").
+# `rr sim coverage-map` enforces the mapping.
+#
+# Covers two modules — i2c_injector and spi_injector — that share the
+# same regbank-fed-FIFO + slave-drives-bus shape (DS-P2.51 Phase 2).
+#
+# v0.1 SCOPE: hostile / negative paths and FIFO-empty behaviour count.
+# Per the bug-finding-is-success rule, an adversarial run that finds
+# nothing is a yellow flag. T-tier tickets land here when a REQ proves
+# the implementation diverges from the contract.
+
+ip: responder
+hdl_file: i2c_injector.vhd
+version: 0.1
+
+# DS-P2.187: `ip: responder` names no entity, so contract-check failed with
+# no-matching-hdl and never compared a port. This contract covers two
+# entities (i2c_injector, spi_injector) but contract-check shape-checks one
+# hdl_file per contract. It pins i2c_injector, the IP's declared top
+# (ip.yml hdl.top_module). OPEN GAP: spi_injector's ports are NOT
+# shape-checked by this contract; closing it needs a separate contract (or
+# multi-entity support in contract-check). Port shape scaffolded from
+# i2c_injector (rr ip contract init) and reviewed.
+port_contract:
+  slaves:
+    []
+  masters:
+    []
+  scalars:
+    - { name: TIMESTAMP, dir: in, width: "C_TIMESTAMP_WIDTH-1 downto 0" }
+    - { name: ENABLE, dir: in, width: "1" }
+    - { name: CONTROL, dir: in, width: "31 downto 0" }
+    - { name: DATAIN, dir: in, width: "31 downto 0" }
+    - { name: DATAIN_VLD, dir: in, width: "1" }
+    - { name: STATUS, dir: out, width: "31 downto 0" }
+    - { name: SCL, dir: in, width: "1" }
+    - { name: SDA_I, dir: in, width: "1" }
+    - { name: SDA_O, dir: out, width: "1" }
+    - { name: SDA_T, dir: out, width: "1" }
+    - { name: DBG, dir: out, width: "19 downto 0" }
+    - { name: DBG_FIFO, dir: out, width: "15 downto 0" }
+    - { name: DBG_SHIFT, dir: out, width: "7 downto 0" }
+    - { name: DBG2, dir: out, width: "7 downto 0" }
+  clocks:
+    - { name: CLK }
+  resets:
+    - { name: RST, polarity: active_high }
+
+parameters:
+  - { name: G_FIFO_DEPTH, type: integer, default: 6 }
+  - { name: G_FIFO_FWFT, type: integer, default: 1 }
+  - { name: G_CLK_FREQ_HZ, type: natural, default: "100_000_000" }
+
+functional_contract:
+
+  # ── I2C injector ─────────────────────────────────────────────────────
+  - id: I2C-INJ-REQ-1
+    kind: behavioral
+    desc: >-
+      A master read at the address configured via CONTROL[7:1] returns
+      the bytes the PS pushed into DATAIN, in FIFO order. The slave
+      drives SDA_T='0', SDA_O=byte_bit per SCL edge while transmitting.
+
+  - id: I2C-INJ-REQ-2
+    kind: behavioral
+    desc: >-
+      Each data byte the slave sends from the FIFO consumes exactly one
+      entry, taken on the clk_sys edge that decides the byte
+      (I2C-INJ-REQ-6), whether the master then ACKs or NACKs it; a 0xFF
+      fallback byte (I2C-INJ-REQ-6) consumes none. After the master NAKs
+      the last byte, the FIFO head is the next unsent entry.
+
+  - id: I2C-INJ-REQ-3
+    kind: behavioral
+    desc: >-
+      A master read at an unmatched address does NOT consume any FIFO
+      entry. STATUS[fifo_empty] and STATUS[fifo data count] are
+      unchanged across the failed transaction.
+
+  - id: I2C-INJ-REQ-4
+    kind: behavioral
+    desc: >-
+      DATAIN writes with DATAIN_VLD='1' and ENABLE='1' push the low 8
+      bits of DATAIN into the TX FIFO; STATUS[data count] increments;
+      STATUS[fifo_empty] clears.
+      G_FIFO_FWFT must be 1 (a first-word-fall-through TX FIFO): the slave
+      takes the FIFO head on the clock edge that pops it. Any other value
+      fails elaboration.
+      G_FIFO_DEPTH must be 3 to 11: STATUS packs the G_FIFO_DEPTH + 1 bit
+      data count into [G_FIFO_DEPTH + 3 : 3], below drain_busy at bit 15,
+      and the TX FIFO's PROG_FULL slack of 6 needs at least 2^3 entries. Any
+      other depth fails elaboration.
+
+  - id: I2C-INJ-REQ-5
+    kind: behavioral
+    desc: >-
+      The drain request is CONTROL[9] AND ENABLE; a drain starts on its
+      rising edge (i2c_injector.vhd:226-227): c = 1 is the first clk_sys edge
+      that samples the request 1 after a sample of 0, whether CONTROL[9] or
+      ENABLE rose last. CONTROL[9] raised while ENABLE is 0 starts no drain;
+      ENABLE raised later while CONTROL[9] is still 1 starts one. CONTROL[9]
+      is a register bit that software clears; the drain itself acts once
+      per request edge, through a one-cycle internal pulse registered on
+      c = 1. The drain-start edge is c = 2, the clk_sys edge after c = 1. Bytes written before the drain-start edge are never sent,
+      except a byte whose first bit the slave has already driven (taken on
+      the SCL falling edge that starts it, I2C-INJ-REQ-6), which completes;
+      a DATAIN write accepted on or after the drain-start edge is kept and
+      counted. From the drain-start edge STATUS[data count] counts only those
+      writes (each at the latest one edge after its strobe), and
+      STATUS[fifo_empty] is '1' exactly when that count is 0: with no such
+      write, STATUS[fifo_empty] returns to '1' and the data count to 0 within
+      ≤2 clk_sys cycles of CONTROL[9]. A DATAIN write the FIFO does not
+      accept (its reset-busy window after RST) is not counted. STATUS[15]
+      (drain_busy) is 0 only when the next counted byte, if any, is offered
+      to the slave: it is 1 while the drained bytes leave the FIFO (one per
+      clk_sys cycle; with c = 1 the drain request's rising edge as above,
+      the discards end by c = 2^G_FIFO_DEPTH + 2) and for the one edge
+      after a write into an empty FIFO, so it first reads 0 by
+      c = 2^G_FIFO_DEPTH + 3 (one edge after the discards end when a write
+      lands on the last discard edge). A rising edge of the drain request
+      sampled while a drain is pending starts a new drain: that edge is its c = 1,
+      its drain-start edge applies to every write before it, and both
+      deadlines count from it. A byte written while drain_busy is 1 is counted.
+      For a kept byte, w is the clk_sys edge that samples its DATAIN strobe.
+      The TX FIFO raises its read level on the edge after it accepts a write,
+      and EMPTY follows that level (open-logic olo_base_fifo_sync 4.4.1,
+      olo_base_fifo_sync.vhd:103 and :142-143, EMPTY at :148-153;
+      fifo_sync.vhd:136), so a kept byte is never offered before w + 1. The
+      first byte the drain keeps is offered no later than
+      max(c = 2^G_FIFO_DEPTH + 3, w + 1); every byte decided while the drain
+      blocks it (discards pending, or that byte not yet offered) is 0xFF
+      (I2C-INJ-REQ-6), so for a first kept byte written by
+      c = 2^G_FIFO_DEPTH + 2, with byte decisions T clk_sys cycles apart, at
+      most ceil((2^G_FIFO_DEPTH + 3) / T) bytes decided from c = 1 on are 0xFF
+      before it. Each later kept byte is offered no later than max(t, w + 1),
+      where t is the clk_sys edge on which the slave takes its predecessor
+      (taken with ACK or NACK alike): written before t, it is offered from t
+      itself (the first-word-fall-through FIFO presents the next word right
+      after the pop edge); written on t or later, from w + 1. Kept bytes go
+      out whole and in FIFO order; a byte decided while no kept byte is
+      offered is 0xFF (I2C-INJ-REQ-6). Software that needs the next byte
+      read to carry a written byte waits for STATUS[15] = 0.
+
+  - id: I2C-INJ-REQ-6
+    kind: behavioral
+    desc: >-
+      A data byte of a master read at the configured address is decided on
+      the clk_sys edge at which the slave detects the SCL falling edge that
+      starts its first bit (the SCL input passes a 2-FF synchroniser and an
+      edge detector, so that edge follows the pin edge by a fixed number of
+      clk_sys edges, 3 in simulation); a byte the FIFO offers to the slave
+      on that edge is sent. If the FIFO offers no byte on that edge (it is empty, or its next byte is
+      still behind a drain's pending discards, I2C-INJ-REQ-5), the slave
+      returns 0xFF (SDA
+      released for all eight bits), consumes no entry and sets
+      STATUS[slave_error] from the next clk_sys edge (the error pulse is
+      registered); on that edge the error wins over a drain clear of the
+      sticky bit, and RST clears it over both. A drain clear on the
+      decision edge itself clears the earlier errors first, so
+      STATUS[slave_error] reads 0 on that one edge and 1 from the next:
+      software reading STATUS on that single edge can see 0, by design. A
+      byte pushed after that edge stays queued and
+      is returned whole, MSB first, by the first byte decided while the FIFO
+      offers it (the next byte read, unless a drain's pending discards still
+      hold it back; I2C-INJ-REQ-5 bounds that). A byte is
+      never sent partly or shifted, and never consumed without being sent,
+      except when a disable (CONTROL[0] falling) or RST aborts it in flight:
+      the slave then releases SDA, the master reads the rest of that byte
+      as 1s, and a byte already taken from the FIFO is lost.
+      During the 0xFF byte the slave drives nothing, so a STOP or a
+      repeated START from the master is recognised as on an idle bus.
+
+  - id: I2C-INJ-REQ-7
+    kind: behavioral
+    desc: >-
+      Bus-wedge recovery. If a master abandons a read
+      mid-byte (no clean STOP) while the slave is driving SDA low, and SCL
+      then idles HIGH, the free-running SCL timeout must return the FSM to
+      I2C_WAIT_START AND release SDA (SDA_T='1'). The slave must never hold
+      SDA low while waiting for a START — otherwise the open-drain bus
+      wedges into permanent EAGAIN, unrecoverable in software.
+
+  # ── SPI injector ─────────────────────────────────────────────────────
+  # DS-P2.399: tagged by hw/sim/cocotb/tests/responder/test_i2c_replay.py.
+  - id: RESP-REQ-3
+    kind: behavioral
+    desc: >-
+      A master read replayed with the SCL cadence recorded on the board, from a
+      passing capture and from the capture of a read that failed before the
+      inactivity-watchdog fix, returns the injector's bytes DE AD BE EF
+      unchanged.
+
+  - id: SPI-INJ-REQ-1
+    kind: behavioral
+    desc: >-
+      With CS_N='0' and 8 SCLK cycles applied (mode 0), MISO returns
+      the MSB-first bits of the first FIFO byte pushed via DATAIN.
+
+  - id: SPI-INJ-REQ-2
+    kind: behavioral
+    desc: >-
+      A multi-byte transaction (CS_N='0' for N×8 SCLK cycles) returns
+      the first N FIFO entries on MISO in FIFO order.
+
+  - id: SPI-INJ-REQ-3
+    kind: behavioral
+    desc: >-
+      CS_N='1' (idle) holds MISO_T='1' (Hi-Z). The bus is released
+      between transactions; the slave is silent.
+
+  - id: SPI-INJ-REQ-4
+    kind: behavioral
+    desc: >-
+      DATAIN writes with DATAIN_VLD='1' and ENABLE='1' push the low 8
+      bits of DATAIN into the TX FIFO; STATUS[data count] increments;
+      STATUS[fifo_empty] clears.
+
+  - id: SPI-INJ-REQ-5
+    kind: behavioral
+    desc: >-
+      With the FIFO empty, a master transaction reads zeros on MISO
+      (no-data default). Behaviour pinned by this REQ for the v0.1
+      baseline.
+
+  - id: SPI-INJ-REQ-6
+    kind: behavioral
+    desc: >-
+      MOSI bytes received during a transaction are exposed on the
+      SPI_RX_DOUT path of the underlying spi_slave (one byte per
+      every 8 SCLK rising edges). The injector wrapper currently
+      drops these; this REQ keeps the slave's RX contract documented
+      for future use.
+
+  - id: SPI-INJ-REQ-7
+    kind: behavioral
+    desc: >-
+      One TX FIFO entry is consumed per byte started. An entry is eligible
+      for a byte if it is queued when that byte is loaded: at CS_N fall for
+      the first byte, and at the falling SCLK edge after the 8th bit for the
+      next one. An eligible head entry leaves the FIFO when the first SCLK
+      rising edge of its byte reaches the slave, and not before. An entry
+      that arrives after a byte was loaded is not that byte's data. Eligibility
+      is sampled when the slave processes the synchronised CS_N or SCLK edge
+      that loads the byte. A byte whose load found no eligible head entry (an
+      empty FIFO, or a preload invalidated by a drain) returns zeros even if
+      an entry is queued before its first rising edge; that entry stays
+      queued for a later byte or transaction. A byte whose load found an
+      entry returns that entry, and entries queued later stay behind it. Selecting the slave (CS_N falls) without clocking leaves
+      the entry queued. A transaction aborted after the first rising edge of
+      a byte has consumed that byte; it is not returned again. A transaction
+      that outlasts the queued entries returns zeros after the last one (the
+      end of a byte with the FIFO empty reloads zeros) and a read of the
+      empty FIFO does not change the data count. A drain (CONTROL[9]) while
+      the slave is selected is protected from the stale preload only: the
+      entry loaded before the drain is not popped and, once the drain has
+      completed ahead of the first rising edge, not returned; an entry queued
+      after the drain stays queued unless a later byte of the same selection
+      loads it. A drain that races the first rising edge itself leaves the
+      bits already clocked out undefined; software drains with CS_N high.

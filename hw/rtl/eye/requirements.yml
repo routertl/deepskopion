@@ -1,0 +1,98 @@
+# rr unknown-llm (AI-generated)
+# SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+# SPDX-License-Identifier: CERN-OHL-W-2.0
+# eye_xb: the cross-board eye pair (DS-P3.440). The master image runs eye_tx (PRBS data on one lane, its bit clock
+# forwarded on a second lane); the slave image delays the arriving data with idelay_scan and measures it with eye_rx on
+# the forwarded clock. Board wiring this pair targets: two Zybo Classic boards, master -> slave, data on Y14 (JC8),
+# forwarded clock on U14 (JD7). Tests: hw/sim/cocotb/tests/eye/test_eye_xb.py (top hw/sim/tb_eye_xb.vhd, the cable modelled by the
+# test; nothing inside the top connects the master's TX to the slave's RX pin).
+ip: eye_xb
+hdl_file: eye_rx.vhd
+version: 0.1
+
+port_contract:
+  scalars:
+    - { name: CLK, dir: in, width: "1" }
+    - { name: RST, dir: in, width: "1" }
+    - { name: START, dir: in, width: "1" }
+    - { name: BIT_TARGET, dir: in, width: "31 downto 0" }
+    - { name: RX_I, dir: in, width: "1" }
+    - { name: BUSY, dir: out, width: "1" }
+    - { name: DONE, dir: out, width: "1" }
+    - { name: LOCKED, dir: out, width: "1" }
+    - { name: ERR_COUNT, dir: out, width: "G_CNT_W-1 downto 0" }
+    - { name: BIT_COUNT, dir: out, width: "G_CNT_W-1 downto 0" }
+    - { name: DBG_RX_SR, dir: out, width: "G_ORDER-1 downto 0" }
+
+parameters:
+  - { name: G_ORDER, type: positive, default: 7 }
+  - { name: G_LOCK_OK, type: positive, default: 32 }
+  - { name: G_CNT_W, type: positive, default: 48 }
+
+functional_contract:
+  - id: EYE-XB-REQ-1
+    kind: behavioral
+    desc: >-
+      eye_tx with EN='1' drives one PRBS7 bit (x^7 + x^6 + 1, all-ones seed after RST) per CLK on TX_O; the first 24
+      bits after RST are 000000100000110000101000. With EN='0' TX_O holds its last bit.
+
+  - id: EYE-XB-REQ-2
+    kind: behavioral
+    desc: >-
+      Through a cable that delivers every data bit intact (lane delays only), a START with BIT_TARGET=N on the slave
+      ends with DONE=1, BUSY=0, LOCKED=1, ERR_COUNT=0 and N - G_ORDER - G_LOCK_OK <= BIT_COUNT <= N - G_LOCK_OK (the
+      checker fills its history in at most G_ORDER run cycles, locks after G_LOCK_OK consecutive matches and counts
+      only after lock), whatever phase of the master's PRBS period the measurement starts on.
+
+  - id: EYE-XB-REQ-3
+    kind: negative
+    desc: >-
+      A stuck data lane never reports a lock: with RX_PIN held at 0 (the LFSR's all-zero lock-up state) or held at 1
+      while the forwarded clock keeps running, LOCKED is 0 at every CLK edge of the measurement, and it ends with
+      DONE=1, LOCKED=0 and BIT_COUNT=0.
+
+  - id: EYE-XB-REQ-4
+    kind: negative
+    desc: >-
+      After DONE the counters are frozen: whatever the data lane then delivers (a valid PRBS stream or bit errors),
+      ERR_COUNT and BIT_COUNT do not change until the next START. Before DONE, bit errors on the lane after lock are
+      counted in ERR_COUNT.
+
+  - id: EYE-XB-REQ-5
+    kind: negative
+    desc: >-
+      A START rising edge while BUSY=1 (in the arm cycles or the run) does not restart, extend or shorten the running
+      measurement; BUSY falls on the edge DONE rises, and DONE rises at
+      exactly the (C_ARM_CYCLES + BIT_TARGET)-th rising edge of CLK after the edge that samples the first START high
+      (C_ARM_CYCLES = 8 checker-reset cycles, then BIT_TARGET run cycles).
+
+  - id: EYE-XB-REQ-6
+    kind: behavioral
+    desc: >-
+      With a cable whose data is invalid within +-200 ps of each data edge as it reaches the slave, an IDELAY sweep of
+      taps 0..31 marks the taps whose sample instant falls inside that window as errored (ERR_COUNT > 0 or LOCKED=0) and
+      every other tap clean (LOCKED=1, ERR_COUNT=0). A planted clock-minus-data skew of 1380 ps puts the errored taps
+      at 8..12 (600 ps intrinsic + 78 ps per tap of the 7-series IDELAYE2 sim model); a skew of 2160 ps puts them at
+      18..22. A bench that finds the window at one skew only does not satisfy this requirement.
+
+  - id: EYE-XB-REQ-7
+    kind: negative
+    desc: >-
+      idelay_scan's TAP_OUT reports the tap the delay line holds: 0 after reset and the TAP value of the last LD pulse.
+      A change of TAP without LD never changes TAP_OUT, so a sweep row judged by TAP_OUT cannot claim a tap that was
+      never loaded. The classic_xb slave reports it in EYE_STATUS[9:5] through a 2-FF synchroniser.
+
+  - id: EYE-XB-REQ-8
+    kind: behavioral
+    desc: >-
+      The master's bit clock (clk_mmcm_xilinx, DRP sequencer clk_drp): after every RST release, with no RECONFIG,
+      clk_drp writes the MMCM profile that FREQ_SEL names (PowerReg 0x28 <- 0xFFFF, then CLKOUT0 and CLKOUT1 ClkReg1
+      and ClkReg2 by read-modify-write; FREQ_SEL 0 is D = 10: 0x145 into the ClkReg1 data bits, EDGE = 0) and then
+      sets LOCKED = 1 with BUSY = 0, within 64 CLK cycles after RST falls with G_LOCK_CYCLES = 8 and a DRP slave
+      that answers each access after 1 cycle. The wrapper's LOCKED is this signal AND the MMCM's own LOCKED.
+
+  - id: EYE-XB-REQ-9
+    kind: negative
+    desc: >-
+      A fabric RST does not restore the MMCM's DRP-written counters, so after a RECONFIG to another profile, an RST
+      with FREQ_SEL 0 never gives LOCKED = 1 before the five profile-0 writes that follow the release.

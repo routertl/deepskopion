@@ -1,0 +1,88 @@
+# rr unknown-llm (AI-generated)
+# SPDX-FileCopyrightText: 2026 Daniel J. Mazure
+# SPDX-License-Identifier: CERN-OHL-W-2.0
+# fifo_sync: the project's synchronous FIFO boundary (hw/rtl/fifo/fifo_sync.vhd) around the registry open-logic
+# olo_base_fifo_sync. It keeps the address-width depth generic, a four-clock reset-busy window, FWFT or registered
+# read, and status outputs held at their reset values while reset-busy. Tests: hw/sim/cocotb/tests/fifo/
+# (test_fifo_sync_contract.py with G_FIFO_FWFT=1, test_fifo_sync_registered.py with G_FIFO_FWFT=0).
+ip: fifo_sync
+hdl_file: fifo_sync.vhd
+version: 0.1
+
+port_contract:
+  scalars:
+    - { name: CLK, dir: in, width: "1" }
+    - { name: RST, dir: in, width: "1" }
+    - { name: DIN, dir: in, width: "G_FIFO_WIDTH-1 downto 0" }
+    - { name: WR_EN, dir: in, width: "1" }
+    - { name: RD_EN, dir: in, width: "1" }
+    - { name: DOUT, dir: out, width: "G_FIFO_WIDTH-1 downto 0" }
+    - { name: FULL, dir: out, width: "1" }
+    - { name: EMPTY, dir: out, width: "1" }
+    - { name: PROG_FULL, dir: out, width: "1" }
+    - { name: PROG_EMPTY, dir: out, width: "1" }
+    - { name: DATA_CNT, dir: out, width: "G_FIFO_DEPTH downto 0" }
+    - { name: RST_BUSY, dir: out, width: "1" }
+
+parameters:
+  - { name: G_FIFO_DEPTH, type: integer, default: 6 }
+  - { name: G_FIFO_WIDTH, type: integer, default: 32 }
+  - { name: G_FIFO_FWFT, type: integer, default: 1 }
+  - { name: G_FULL_SLACK, type: integer, default: 6 }
+  - { name: G_EMPTY_SLACK, type: integer, default: 6 }
+  - { name: G_DEBUG_TRACES, type: integer, default: 0 }
+  - { name: G_CALLER_NAME, type: string, default: "not defined" }
+
+functional_contract:
+  - id: FIFO-REQ-1
+    kind: behavioral
+    desc: >-
+      With G_FIFO_FWFT=1, words written with WR_EN=1 come out on DOUT in write order: while EMPTY=0, DOUT shows the
+      oldest stored word without a read, and RD_EN=1 on a rising edge of CLK removes it.
+
+  - id: FIFO-REQ-2
+    kind: behavioral
+    desc: >-
+      With G_FIFO_FWFT=0, DOUT is 0 after a rising edge of CLK with RST=1. Otherwise DOUT changes only on the rising
+      edge of CLK that samples RD_EN=1 while EMPTY=0; it then shows the oldest stored word, and words come out in
+      write order.
+
+  - id: FIFO-REQ-3
+    kind: behavioral
+    desc: >-
+      RST_BUSY is 1 while RST=1, with no rising edge of CLK needed, and, when RST=1 at a rising edge of CLK, falls on
+      the fourth rising edge of CLK after RST falls. While RST_BUSY=1, FULL=0, EMPTY=1, PROG_FULL=0, PROG_EMPTY=1 and
+      DATA_CNT=0. The FIFO is cleared only by RST=1 at a rising edge of CLK: after RST_BUSY falls from such a reset
+      the FIFO holds no word. A pulse of RST that covers no rising edge raises RST_BUSY and the status values above
+      only while RST=1; it neither starts nor reloads the four-edge window, and the stored words stay.
+
+  - id: FIFO-REQ-4
+    kind: negative
+    desc: >-
+      WR_EN has no effect while RST_BUSY=1: a word written then is not stored, so after RST_BUSY falls from a reset
+      that covered a rising edge, EMPTY=1 and DATA_CNT=0.
+
+  - id: FIFO-REQ-5
+    kind: behavioral
+    desc: >-
+      DATA_CNT, FULL and PROG_FULL follow a write-side count W; EMPTY and PROG_EMPTY follow a read-side count R.
+      Outside reset-busy, a write is accepted on a rising edge when WR_EN=1 and W < 2**G_FIFO_DEPTH, and a read when
+      RD_EN=1 and R > 0 (both before the edge). On each rising edge W changes by +1 for a write accepted on that edge
+      and -1 for a read accepted on the previous edge; R changes by -1 for a read accepted on that edge and +1 for a
+      write accepted on the previous edge. Both terms apply together and can cancel. DATA_CNT = W; FULL=1 when
+      W = 2**G_FIFO_DEPTH; PROG_FULL=1 when W >= 2**G_FIFO_DEPTH - G_FULL_SLACK; EMPTY=1 when R = 0; PROG_EMPTY=1
+      when R <= G_EMPTY_SLACK. After a clock with no accepted request, W = R = the number of stored words.
+
+  - id: FIFO-REQ-6
+    kind: negative
+    desc: >-
+      A write with WR_EN=1 on a rising edge while FULL=1 is not accepted: it changes neither count (the FIFO-REQ-5
+      update for a read accepted on the previous edge still applies), and the words read out afterwards are the
+      stored words in write order, without the rejected word.
+
+  - id: FIFO-REQ-7
+    kind: negative
+    desc: >-
+      A read with RD_EN=1 on a rising edge while EMPTY=1 is not accepted: it changes neither count (the FIFO-REQ-5
+      update for a write accepted on the previous edge still applies), and the next word read out is the oldest word
+      written and not yet read.

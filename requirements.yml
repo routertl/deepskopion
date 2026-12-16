@@ -1,0 +1,272 @@
+ip: deepskopion
+hdl_file: hw/rtl/deepskopion_core.vhd
+# DS-P2.192: system-level contract. It makes the project a project-level FDD
+# target (rr fdd), so FDD.md beside it aggregates this file, ip.yml and
+# project_regbank.yml. The anchor is deepskopion_core, the portable core every
+# Linux target wraps (Zybo deepskopion_top, DE25 deepskopion_de25_top,
+# PolarFire deepskopion_pfsoc_top). port_contract was scaffolded with
+# `rr ip contract init hw/rtl/deepskopion_core.vhd`; the reset polarity is
+# active high (rst_sys_q, core p_rst_sys_q; rst_sys_in_ddr init '1').
+# The per-block contracts stay in hw/rtl/**/requirements.yml.
+#
+# Witnesses. coverage-map reads cocotb @requires tags only, so it reports the
+# four REQs below as missing; each has a pytest witness under tools/tests:
+#   DS-SYS-PORT-001  test_de25_shell_contract.py::test_portable_core_has_no_vendor_dependency
+#                    test_portable_fifo_contract.py::test_portable_core_has_no_vendor_fifo_or_primitive_dependency
+#   DS-SYS-CLK-001   test_core_sys_clk_generic_guard.py
+#   DS-SYS-DDR-001   test_core_ddr_base_generic_guard.py
+#   DS-SYS-REG-001   test_regbank_preamble_ds_t2_87.py::test_declared_constants_match_their_sources
+version: 0.1
+schema_version: 1
+
+port_contract:
+  slaves:
+    - { name: canfd0_apb, protocol: apb }
+    - { name: canfd1_apb, protocol: apb }
+  masters:
+    []
+  scalars:
+    - { name: led, dir: out, width: "3 downto 0" }
+    - { name: ja, dir: in, width: "7 downto 0" }
+    - { name: jb, dir: in, width: "7 downto 0" }
+    - { name: s_axil_awaddr_i, dir: in, width: "31 downto 0" }
+    - { name: s_axil_awprot_i, dir: in, width: "2 downto 0" }
+    - { name: s_axil_awvalid_i, dir: in, width: "1" }
+    - { name: s_axil_awready_o, dir: out, width: "1" }
+    - { name: s_axil_wdata_i, dir: in, width: "31 downto 0" }
+    - { name: s_axil_wstrb_i, dir: in, width: "3 downto 0" }
+    - { name: s_axil_wvalid_i, dir: in, width: "1" }
+    - { name: s_axil_wready_o, dir: out, width: "1" }
+    - { name: s_axil_bresp_o, dir: out, width: "1 downto 0" }
+    - { name: s_axil_bvalid_o, dir: out, width: "1" }
+    - { name: s_axil_bready_i, dir: in, width: "1" }
+    - { name: s_axil_araddr_i, dir: in, width: "31 downto 0" }
+    - { name: s_axil_arprot_i, dir: in, width: "2 downto 0" }
+    - { name: s_axil_arvalid_i, dir: in, width: "1" }
+    - { name: s_axil_arready_o, dir: out, width: "1" }
+    - { name: s_axil_rdata_o, dir: out, width: "31 downto 0" }
+    - { name: s_axil_rresp_o, dir: out, width: "1 downto 0" }
+    - { name: s_axil_rvalid_o, dir: out, width: "1" }
+    - { name: s_axil_rready_i, dir: in, width: "1" }
+    - { name: m_axi_h2c_o, dir: out, width: "1" }
+    - { name: m_axi_c2h_i, dir: in, width: "1" }
+    - { name: irq_o, dir: out, width: "2 downto 0" }
+    - { name: emio_uart_tx_i, dir: in, width: "1" }
+    - { name: emio_uart_rx_o, dir: out, width: "1" }
+    - { name: emio_i2c_scl_o_i, dir: in, width: "1" }
+    - { name: emio_i2c_scl_t_i, dir: in, width: "1" }
+    - { name: emio_i2c_sda_o_i, dir: in, width: "1" }
+    - { name: emio_i2c_sda_t_i, dir: in, width: "1" }
+    - { name: emio_i2c_scl_i_o, dir: out, width: "1" }
+    - { name: emio_i2c_sda_i_o, dir: out, width: "1" }
+    - { name: emio_spi_sclk_o_i, dir: in, width: "1" }
+    - { name: emio_spi_sclk_t_i, dir: in, width: "1" }
+    - { name: emio_spi_mosi_o_i, dir: in, width: "1" }
+    - { name: emio_spi_mosi_t_i, dir: in, width: "1" }
+    - { name: emio_spi_miso_o_i, dir: in, width: "1" }
+    - { name: emio_spi_miso_t_i, dir: in, width: "1" }
+    - { name: emio_spi_ss_o_i, dir: in, width: "1" }
+    - { name: emio_spi_ss_t_i, dir: in, width: "1" }
+    - { name: emio_spi_sclk_i_o, dir: out, width: "1" }
+    - { name: emio_spi_mosi_i_o, dir: out, width: "1" }
+    - { name: emio_spi_miso_i_o, dir: out, width: "1" }
+    - { name: emio_spi_ss_i_o, dir: out, width: "1" }
+    - { name: emio_gpio_o_i, dir: in, width: "1" }
+    - { name: emio_gpio_t_i, dir: in, width: "1" }
+    - { name: emio_gpio_i_o, dir: out, width: "1" }
+    - { name: emio_can0_tx_i, dir: in, width: "1" }
+    - { name: emio_can1_tx_i, dir: in, width: "1" }
+    - { name: emio_can_rx_o, dir: out, width: "1" }
+    - { name: stim_uart_tx_o, dir: out, width: "1" }
+    - { name: stim_i2c_scl_o_o, dir: out, width: "1" }
+    - { name: stim_i2c_scl_t_o, dir: out, width: "1" }
+    - { name: stim_i2c_sda_o_o, dir: out, width: "1" }
+    - { name: stim_i2c_sda_t_o, dir: out, width: "1" }
+    - { name: stim_spi_sclk_o_o, dir: out, width: "1" }
+    - { name: stim_spi_mosi_o_o, dir: out, width: "1" }
+    - { name: stim_spi_ss_o_o, dir: out, width: "1" }
+    - { name: mss_uart_tx_i, dir: in, width: "1" }
+    - { name: mss_uart_rx_o, dir: out, width: "1" }
+    - { name: mss_i2c_scl_oe_i, dir: in, width: "1" }
+    - { name: mss_i2c_sda_oe_i, dir: in, width: "1" }
+    - { name: mss_i2c_scl_o, dir: out, width: "1" }
+    - { name: mss_i2c_sda_o, dir: out, width: "1" }
+    - { name: mss_spi_do_i, dir: in, width: "1" }
+    - { name: mss_spi_do_oe_i, dir: in, width: "1" }
+    - { name: mss_spi_clk_oe_i, dir: in, width: "1" }
+    - { name: mss_spi_ss_i, dir: in, width: "1" }
+    - { name: mss_spi_ss_oe_i, dir: in, width: "1" }
+    - { name: mss_spi_di_o, dir: out, width: "1" }
+    - { name: mss_can_tx_i, dir: in, width: "1" }
+    - { name: mss_can_rx_o, dir: out, width: "1" }
+    - { name: rea_probe_o, dir: out, width: "31 downto 0" }
+    - { name: rea_trigger_i, dir: in, width: "1" }
+    - { name: rea_tap_tck_i, dir: in, width: "1" }
+    - { name: rea_tap_tms_i, dir: in, width: "1" }
+    - { name: rea_tap_tdi_i, dir: in, width: "1" }
+    - { name: rea_tap_tdo_i, dir: in, width: "1" }
+  clocks:
+    - { name: clk_sys_i }
+    - { name: clk_ddr_i }
+    - { name: mss_spi_clk_i }
+  resets:
+    - { name: rst_sys_i, polarity: active_high }
+    - { name: rst_ddr_i, polarity: active_high }
+
+parameters:
+  - { name: G_DDR_BASE_ADDR, type: unsigned(31 downto 0), default: "x\"1000_0000\"" }
+  - { name: G_DDR_WIN_WIDTH, type: integer, default: 28 }
+  - { name: G_AXI_MAX_BURST, type: positive, default: 16 }
+  - { name: G_DDR_DATA_WIDTH, type: positive, default: 128 }
+  - { name: G_SYS_CLK_HZ, type: positive, default: "100_000_000" }
+  - { name: G_DDR_BACKEND, type: string, default: "axi" }
+
+functional_contract:
+  - id: DS-SYS-PORT-001
+    kind: negative
+    desc: >-
+      deepskopion_core must not reference a vendor primitive library (unisim,
+      altera, intel), a vendor FIFO, the Vivado block design, or a vendor REA
+      wrapper; vendor logic lives only in the target tops.
+    # DS-P2.399 (MC ruling 2026-11-27): gate evidence from the two pytest witnesses; stale on any RTL change until
+    # `rr sim evidence-run . --req DS-SYS-PORT-001` is re-run (refresh step: see the follow-up ticket).
+    evidence:
+      kind: gate
+      command: >-
+        python3 -m pytest -q -p no:cacheprovider tools/tests/test_de25_shell_contract.py
+        tools/tests/test_portable_fifo_contract.py
+        -k "test_portable_core_has_no_vendor_dependency or test_portable_core_has_no_vendor_fifo_or_primitive_dependency"
+      receipt: docs/evidence/requirements/DS-SYS-PORT-001.receipt.json
+      top: deepskopion_core
+  - id: DS-SYS-CLK-001
+    kind: behavioral
+    desc: >-
+      Every clock-scaled generic of a datalogger-path instance in
+      deepskopion_core is driven from G_SYS_CLK_HZ, never a literal, and
+      G_SYS_CLK_HZ equals the clk_sys frequency of each target top.
+    # DS-P2.399 (MC ruling 2026-11-27): proven by the pytest witness as gate evidence. The receipt is credited only
+    # while its sha matches the live design closure of deepskopion_core plus the witness file, so an RTL change makes
+    # it stale until `rr sim evidence-run . --req DS-SYS-CLK-001` is re-run (refresh step: see the follow-up ticket).
+    evidence:
+      kind: gate
+      command: python3 -m pytest -q -p no:cacheprovider tools/tests/test_core_sys_clk_generic_guard.py
+      receipt: docs/evidence/requirements/DS-SYS-CLK-001.receipt.json
+      top: deepskopion_core
+  - id: DS-SYS-DDR-001
+    kind: behavioral
+    desc: >-
+      deepskopion_core passes G_DDR_BASE_ADDR to the DDR stream writer as a
+      full 32-bit vector, so a ring base at or above 0x80000000 (0xA0000000 on
+      DE25 and PolarFire SoC) elaborates without integer conversion.
+    # DS-P2.399: gate evidence, as DS-SYS-CLK-001 (stale on any RTL change until evidence-run is re-run).
+    evidence:
+      kind: gate
+      command: python3 -m pytest -q -p no:cacheprovider tools/tests/test_core_ddr_base_generic_guard.py
+      receipt: docs/evidence/requirements/DS-SYS-DDR-001.receipt.json
+      top: deepskopion_core
+  - id: DS-SYS-REG-001
+    kind: behavioral
+    desc: >-
+      The constant registers of project_regbank.yml match their sources:
+      REGBANK_VERSION equals the packed regbank version, CONTRACT_ABI_VER
+      equals the core constant, and RING_BYTES equals 2**G_DDR_WIN_WIDTH with
+      G_DDR_WIN_WIDTH = 28 in every target top.
+    # DS-P2.399: gate evidence, as DS-SYS-CLK-001 (stale on any RTL change until evidence-run is re-run).
+    evidence:
+      kind: gate
+      command: >-
+        python3 -m pytest -q -p no:cacheprovider tools/tests/test_regbank_preamble_ds_t2_87.py
+        -k test_declared_constants_match_their_sources
+      receipt: docs/evidence/requirements/DS-SYS-REG-001.receipt.json
+      top: deepskopion_core
+  # DS-P2.399: system-level seams tested across blocks (regbank front door to the injectors, edge datalogger
+  # through the gather to the max-frequency event bank). Their tests live under hw/sim/cocotb/tests/datalogger/infra/,
+  # outside every block contract, so the project contract owns them.
+  - id: REGBANK-SEAM-REQ-1
+    kind: behavioral
+    desc: >-
+      An AXI-Lite write to I2C_INJ_DATAIN through the system regbank raises
+      `OBS_I2C_INJ_DATAIN_VLD` once and pushes one byte into the I2C injector
+      TX FIFO: after the CONTROL enable and four writes (DE, AD, BE, EF),
+      I2C_INJ_STATUS reads the FIFO not empty with count 4.
+  - id: REGBANK-SEAM-REQ-2
+    kind: behavioral
+    desc: >-
+      Writing I2C_INJ_CONTROL with its FIFO drain request bit (CONTROL[9], a
+      drain on each rising edge; hardware does not clear it) drains a populated
+      I2C injector FIFO: STATUS then reads the FIFO empty with count 0.
+  - id: REGBANK-SEAM-REQ-3
+    kind: behavioral
+    desc: >-
+      A FIFO reset through I2C_INJ_CONTROL followed back to back by four
+      DATAIN writes keeps all four bytes: STATUS reads count 4, none dropped
+      while the FIFO leaves reset.
+  - id: REGBANK-SEAM-REQ-4
+    kind: behavioral
+    desc: >-
+      The regbank AXI-Lite slave accepts exactly one AR handshake per read
+      while the master holds ARVALID across an unacknowledged RVALID, so the
+      read address is latched once and the returned data belongs to it.
+  - id: REGBANK-SPI-SEAM-REQ-1
+    kind: behavioral
+    desc: >-
+      An AXI-Lite write to the SPI injector DATAIN slot through the system
+      regbank raises `OBS_SPI_INJ_DATAIN_VLD` once and pushes one byte into
+      the SPI injector TX FIFO; four writes give FIFO count 4.
+  - id: REGBANK-SPI-SEAM-REQ-2
+    kind: behavioral
+    desc: >-
+      The CONTROL[9] FIFO drain request (a drain on each rising edge; hardware
+      does not clear it) written through the regbank drains a populated SPI
+      injector FIFO to count 0.
+  - id: REGBANK-SPI-SEAM-REQ-3
+    kind: behavioral
+    desc: >-
+      A CONTROL[9] FIFO reset followed back to back by four DATAIN writes
+      through the regbank keeps all four bytes in the SPI injector FIFO
+      (count 4).
+  - id: DS-REQ-MAXFREQ
+    kind: behavioral
+    desc: >-
+      Edges on an enabled EDGE pin of datalogger_gather make the
+      maxfreq_event_bank emit one EVT_EDGE_MAXFREQ frame (msg_type 0x0602)
+      naming that channel with the latched minimum interval, byte-exact to
+      sw.stream.zs_msg.pack_edge_maxfreq and decoded by the daemon as
+      edge_maxfreq with the matching frequency; a host re-arm (CONFIG[2]
+      rising edge) clears the latch and the bank emits the all-ones sentinel
+      frame (decoded frequency None).
+
+# DS-P2.294 / DS-P1.120: resource ceilings for the shipped targets. Each cap is the reference POST-IMPLEMENTATION
+# total of one clean build plus 15%, rounded up (owner ruling DS-D.57): the hard check judges the routed/fitted design.
+# rr judges resources at synth by default; measured_at moves the hard check to impl, so a synth run reports the clause
+# as DEFERRED and does not fail on synthesis figures, which run higher before optimisation (zybo synth of 8d38e651:
+# LUT 21471, FF 29268, LUTRAM 376, SRL 426 against routed 19231, 27210, 282, 241). Reference figures, read with rr's
+# Known false red (RTL-P2.2592): an impl that is a build-cache HIT after a new synth judges the synth figures still in
+# reports/build_report.json and fails; `rr implementation run --force` re-routes and passes (measured 2026-11-23).
+# report loader (ppa_verdict.load_build_report) from the DS-P1.114 builds:
+#   zybo_datalogger: source 80abd18d, Vivado 2024.1, xc7z020clg400-1, reports/utilization.rpt (Design State: Routed):
+#     lut 19231, ff 27210, bram 38, dsp 2, lutram 282, srl 241, pll 0.
+#   de25_datalogger: source 6a3cb558 (no HDL change to 80abd18d), Quartus 25.3, A5ED013BB32AE4SCS, fit reports:
+#     lut 21117, ff 37130, bram 87, dsp 1, lutram 977, pll 2, alut 28206.
+# pfsoc_datalogger is not declared: rr reads no resource figures from a Libero build yet (RTL-P2.2543), so a ceiling
+# there would be judged unmeasured. Per-block ceilings: DS-P3.312 (needs the instance-slice gate, RTL-P2.2542).
+technical:
+  measured_at:
+    resources: impl
+  resources:
+    - target: zybo_datalogger
+      lut: {max: 22116}
+      ff: {max: 31292}
+      bram: {max: 44}
+      dsp: {max: 3}
+      lutram: {max: 325}
+      srl: {max: 278}
+      pll: {max: 0}
+    - target: de25_datalogger
+      lut: {max: 24285}
+      ff: {max: 42700}
+      bram: {max: 101}
+      dsp: {max: 2}
+      lutram: {max: 1124}
+      pll: {max: 3}
+      alut: {max: 32437}
