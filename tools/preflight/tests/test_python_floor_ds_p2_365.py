@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.365: DeepSkopion declares Python 3.11 or newer, and the README's Ubuntu 22.04 path pins such an interpreter.
 
 RouteRTL drops Python 3.10 in a coming minor release and prints a deprecation line on every rr call under it. On

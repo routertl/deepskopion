@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P2.311: the production edge stimulus through the default-mix core.
 
 DE25 C3 run 1 (2026-11-15, image bb0a0f50): with the edge logger armed by the

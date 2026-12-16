@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.117: the native edge walk consumes the PL zero pad itself, so a padded run is one C call per tick.
 
 At 1e14348e (DS-P2.281) the C walk stopped at every zero word right after a frame and returned it to the

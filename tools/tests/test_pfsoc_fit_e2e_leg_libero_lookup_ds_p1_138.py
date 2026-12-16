@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.138: the PolarFire fit e2e leg finds Libero the way rr does.
 
 The shipped pfsoc target pins no install. tools/ci/pfsoc_fit_e2e_leg.py

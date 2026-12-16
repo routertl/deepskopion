@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """The pre-commit leg that keeps the per-target routertl locks in step with the tree.
 
 Since routertl 5.5.0 (RTL-P2.2112) a project with targets keeps one lock per target,

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.311: a post-synth guard run leaves the checkout it reads unchanged.
 
 The 07:25 cron runs tools/post_synth_guard.py in the shared deepskopion checkout. Its tests load the

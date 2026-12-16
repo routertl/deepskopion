@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.136: a public test that names a file the public export drops must say what it does in the export.
 
 The export drops files by the DROP verdicts of docs/REDISTRIBUTION.md (tools/public_artifact_hygiene.py). A public

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Validator for Deepskopion reference design manifests (DS-P2.119).
 
 Validates ref_design.yml manifests against the RouteRTL schema

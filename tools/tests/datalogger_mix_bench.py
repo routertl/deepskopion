@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.65 — shared runner for the datalogger-mix `rr sim sweep` benches.
 
 Used by test_datalogger_mix_contract.py (the ticket matrix) and

@@ -1,7 +1,7 @@
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 #
-# DS-P2.145 (PF-L0e) — DDR state-machine progress capture (OWNER DECISION step 4:
+# DS-P2.145 (PF-L0e) — DDR state-machine progress capture (step 4 of the comparison:
 # "capture the mss_nwc_init path actually taken (halted-U54 technique on progress
 # markers/HSS status structs) and stop honestly with the branch point named").
 #

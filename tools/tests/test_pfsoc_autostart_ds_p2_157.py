@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.157 — a plain cold boot of the PolarFire kit must autostart the daemon.
 
 Measured on the kit 2026-09-23 (fabric DS-P1.60 14949d5), each defect below

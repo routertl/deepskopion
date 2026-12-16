@@ -402,7 +402,9 @@ def test_a_header_in_the_wrong_comment_syntax_does_not_count():
 
 @pytest.mark.parametrize("text", [
     "x = 1\n# rr m1 (AI-generated)\n",                                  # one line down, no shebang
+    # REUSE-IgnoreStart
     "#!/usr/bin/env python3\n# SPDX-License-Identifier: MPL-2.0\n# rr m1 (AI-generated)\n",   # line 3 after a shebang
+    # REUSE-IgnoreEnd
     "\n" * 19 + "# rr m1 (AI-generated)\n",                              # line 20
     "#!/bin/sh\n\n# rr m1 (AI-generated)\n",                              # one line down after a shebang
 ])

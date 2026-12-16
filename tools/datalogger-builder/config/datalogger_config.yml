@@ -1,7 +1,7 @@
 # Data logger configuration: the shipped default of the three products
 # (zybo_datalogger, de25_datalogger, pfsoc_datalogger read this one file).
 #
-# DS-P1.104 (owner ruling 2026-11-13 and its addenda): 2 UART, 2 I2C, 1 SPI,
+# DS-P1.104: 2 UART, 2 I2C, 1 SPI,
 # 1 CAN FD and 3 EDGE data loggers, 14 inputs, every one on an EXTERNAL header
 # pin, the same pins on every board:
 #

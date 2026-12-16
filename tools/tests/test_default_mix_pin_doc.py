@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """docs/hardware/DEFAULT_MIX_PINS.md stays equal to the build it describes.
 
 Every row of the doc's tables is compared, column by column, with the source that decides it:

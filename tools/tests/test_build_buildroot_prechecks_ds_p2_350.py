@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.350 / DS-P2.351: sw/linux/build_buildroot.sh refuses early, and says why.
 
 A host without one of the programs Buildroot 2024.11.4 requires, or a PATH with

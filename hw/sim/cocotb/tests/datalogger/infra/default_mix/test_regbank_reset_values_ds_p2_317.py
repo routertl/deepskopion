@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P2.317: every RW regbank register reads its declared reset value 0 after reset.
 
 DE25 silicon (C3, C4, 2026-11-15): the pre-arm DATALOGGER_CONFIG readback returned the low 16 bits of BUILD_DATE

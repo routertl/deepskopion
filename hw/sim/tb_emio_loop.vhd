@@ -4,7 +4,7 @@
 -- Project    : deepskopion / datalogger self-validation (DS-T2.11)
 -------------------------------------------------------------------------------
 -- File       : tb_emio_loop.vhd
--- Author     : Daniel J. Mazure <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure <djmazure@routertl.dev>
 -- Created    : 2026-05-24
 -- Standard   : VHDL'08
 -------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 -- rr unknown-llm (AI-generated)
--- SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- File       : tb_pfsoc_fic0_regbank_read.vhd
 -- Description: DS-P2.305 seam: the PolarFire FIC0 CSR read path from the MSS

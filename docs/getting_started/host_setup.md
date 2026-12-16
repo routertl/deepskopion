@@ -13,6 +13,9 @@ sudo apt-get install -y python3 python3-venv python3-pip git locales curl libope
 sudo locale-gen en_US.UTF-8
 ```
 
+Only these package commands run as root. The Linux image is built by an ordinary user: the Buildroot step of the board
+guides refuses to run as root.
+
 Vivado 2024.1 stops with exit code 134 (`locale::facet::_S_create_c_locale name not valid`) on a host without the
 `en_US.UTF-8` locale, as a minimal or container image is.
 
@@ -50,6 +53,9 @@ git clone https://github.com/routertl/deepskopion.git deepskopion
 cd deepskopion
 ```
 
+The Python environment stays outside the clone, as these commands put it. With `.venv` inside the clone,
+`rr sim run` stops: it finds a second copy of some VHDL files in the RouteRTL package in `.venv`.
+
 With an unpacked archive instead of the clone, `cd` into its folder in place of the last two lines. The simulations
 need the clone. A board build from the archive runs, but its bitstream carries no build stamp, so `rr hw bit-sha`
 cannot confirm that build on the board.
@@ -79,7 +85,9 @@ Ultra 7 258V, 8 cores).
 
 The target locks record `routertl` 5.9.0. With an older `routertl`, `rr lock --check` reports them stale and `rr lint`
 does not run the `hooks.pre_lint` generators the target files declare
-([Install RouteRTL and clone the repository](#install-routertl-and-clone-the-repository)).
+([Install RouteRTL and clone the repository](#install-routertl-and-clone-the-repository)). With a newer
+`routertl`, `rr lock --check` ends with exit 1 and says that only the RouteRTL version changed; the builds do not need
+another step.
 
 ## Vendor tools
 
@@ -96,6 +104,11 @@ export QUARTUS_ROOTDIR=/srv/eda/altera_pro/25.3/quartus            # Quartus Pri
 export LIBERO_DIR=/srv/eda/microchip/libero_soc/Libero_SoC         # Libero SoC
 rr eda discover                                                    # lists every install RouteRTL finds
 ```
+
+Expected from `rr eda discover`: a line with the tool of the board and its folder, `vivado-2024.1`, `quartus-pro-25.3` or
+`libero-2025.2`. Without that line the variable names the wrong folder, or a container holds only a part of the
+installation. `tools/preflight/ds_preflight.py` checks the Vivado version; for Quartus Prime Pro and Libero SoC it does not
+look for the tool.
 
 The Libero SoC licence is read from `LM_LICENSE_FILE`: a FlexLM licence file or a licence server (`port@host`) that
 covers the MPFS095T, exported in the same shell as `rr` before the build. A fresh `$HOME` holds no licence pointer of

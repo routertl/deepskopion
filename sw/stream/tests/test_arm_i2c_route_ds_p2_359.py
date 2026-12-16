@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.359: with an edge route, arm_i2c routes SCL/SDA onto the edge inputs before its one transaction.
 
 The I2C self-test is one transaction of about 0.2 ms, started by the register sequence. live_capture_client sent

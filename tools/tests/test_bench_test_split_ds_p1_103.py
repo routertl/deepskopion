@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.103: the public export carries no bench subject, and the bench tests it drops really are bench tests.
 
 The export drops bench/ and the CTU CAN FD pieces. A test whose subject is a bench target therefore moves to a

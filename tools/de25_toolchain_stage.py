@@ -155,7 +155,10 @@ def _fetch(archive: Path, url: str, expected: str, label: str) -> None:
     os.close(fd)
     tmp = Path(tmp_name)
     try:
-        urllib.request.urlretrieve(url, tmp)  # pinned, checksum-verified URL
+        try:
+            urllib.request.urlretrieve(url, tmp)  # pinned, checksum-verified URL
+        except OSError as exc:
+            raise RuntimeError(f"cannot download {label} from {url}: {exc}; the same file (sha256 {expected}) can be put at {archive}") from exc
         actual = _sha256(tmp)
         if actual != expected:
             raise RuntimeError(

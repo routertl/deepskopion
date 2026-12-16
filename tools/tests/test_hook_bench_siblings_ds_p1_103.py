@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.103: the commit hook runs a split test file's bench sibling when the checkout has it, and only then.
 
 DS-P1.103 moved bench-subject tests out of sw/linux/de25/test_de25_linux_image.py and

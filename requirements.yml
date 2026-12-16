@@ -237,7 +237,7 @@ functional_contract:
       frame (decoded frequency None).
 
 # DS-P2.294 / DS-P1.120: resource ceilings for the shipped targets. Each cap is the reference POST-IMPLEMENTATION
-# total of one clean build plus 15%, rounded up (owner ruling DS-D.57): the hard check judges the routed/fitted design.
+# total of one clean build plus 15%, rounded up (DS-D.57): the hard check judges the routed/fitted design.
 # rr judges resources at synth by default; measured_at moves the hard check to impl, so a synth run reports the clause
 # as DEFERRED and does not fail on synthesis figures, which run higher before optimisation (zybo synth of 8d38e651:
 # LUT 21471, FF 29268, LUTRAM 376, SRL 426 against routed 19231, 27210, 282, 241). Reference figures, read with rr's

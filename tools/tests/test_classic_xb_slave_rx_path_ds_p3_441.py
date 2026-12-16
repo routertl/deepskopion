@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.441: the eye checker in hw/classic_xb/classic_xb_slave_top.vhd reads the data lane through the IDELAY.
 
 The cross-board eye (DS-P3.442) reads one lock/no-lock result per IDELAY tap. That sweep is an eye only when the

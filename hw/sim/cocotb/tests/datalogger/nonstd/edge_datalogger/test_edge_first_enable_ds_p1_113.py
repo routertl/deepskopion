@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """edge_datalogger: state the edge detector held before a reset or a disable never writes a record by itself.
 
 PolarFire SoC (DS-P1.113 run9/run10, L-3): at logger 3's first enable after power-on, two S=0 MISO records, both
@@ -9,7 +9,7 @@ reproduced by edge_detector holding Q_r = 1 and D_r = 1 at the enable: i_edge_ev
 D_r/Q_r only while CE = 1, so neither RST nor a disabled logger cleared them, and the first enabled cycle wrote the
 held detection (record 1, level 0) and then D xor the held D_r (record 2, level 0).
 
-Behaviour these cases pin (Mission Control 2026-11-19):
+Behaviour these cases pin:
   - RST clears the detector to its init value (D_r = 0, Q_r = 0);
   - a detection held from before an enable is never written; at a re-enable at most the net level change since the
     last enabled sample is written, with the line's level;

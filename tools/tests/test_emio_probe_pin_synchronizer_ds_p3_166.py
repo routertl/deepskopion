@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.166 — Raw ja[*], jb[*] and PS7 EMIO pins reach regs_in_reg status bits with no synchronizer.
 
 Finding F5 (DS-T1.17 Zybo constraint evidence): EMIO_PROBE (slot 11, byte address 44)

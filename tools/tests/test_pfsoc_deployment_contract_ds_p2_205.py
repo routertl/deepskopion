@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.205: the PolarFire SoC part of the deployment contract.
 
 DS-P1.118 (owner 2026-11-23, PolarFire ships in the public release): the target

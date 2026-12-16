@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 #
 # DS-P2.145 (PF-L0e) — build the FACTORY-RESTORE eNVM programming job.
 #
 # WHY THIS EXISTS
 # ---------------
-# The OWNER DECISION (differential-against-factory) requires RESTORING the factory
+# The comparison with the factory image (differential-against-factory) requires RESTORING the factory
 # diagnostic eNVM image from the committed backup so its known-good banner can be
 # captured on MMUART0 and its live register state snapshotted as the golden
 # reference. `rr program pfsoc hss-envm --factory-recovery --factory-backup <bin>`

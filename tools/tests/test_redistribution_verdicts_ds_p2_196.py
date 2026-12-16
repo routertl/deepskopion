@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.196: every vendor-generated or third-party path has exactly one verdict.
 
 ``docs/REDISTRIBUTION.md`` is the record the public export follows. These tests

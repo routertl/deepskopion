@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.466 — the DE25 CDC first stages: no timing exception, and a build check that keeps it true.
 
 Measured on a built DE25 database (quartus_sta): the five first-stage false paths in

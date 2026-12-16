@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.357 (fix-forward): the default vfat mount on the PolarFire SoC kit needs its NLS tables built in.
 
 Measured on the kit on 2026-11-18 (DS-P2.353 run4): with FAT and VFAT built in, /proc/filesystems listed vfat, but

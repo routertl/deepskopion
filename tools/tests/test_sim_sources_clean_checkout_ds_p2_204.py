@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.204: a default-target sim does not name an opt-in core.
 
 The core-seam suite listed the CTU CAN FD sources by path. That core left the lock

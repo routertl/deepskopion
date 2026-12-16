@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.357: the PolarFire SoC kernel mounts the card's FAT boot partition.
 
 Measured on the kit on 2026-11-18: `mount -t vfat -o ro /dev/mmcblk0p2 ...` failed "No such device";

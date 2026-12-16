@@ -1,7 +1,7 @@
 # rr unknown-llm (AI-generated)
 """DS-P2.262 class F: the reviewed exact-match exception list of public_artifact_hygiene.
 
-Owner ruling 2026-11-11: an exception names one archive member and one exact string.
+An exception names one archive member and one exact string.
 A listed string passes only in its listed member; the same string in another member
 fails; an unlisted string in a listed member fails. Literals are assembled from parts
 so this module is itself clean for the scanner.

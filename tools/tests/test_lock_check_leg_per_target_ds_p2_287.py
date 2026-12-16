@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.287: under the per-target lock layout the commit hook's lock leg fails closed.
 
 routertl 5.5.0 (RTL-P2.2112) keeps one lock per target, targets/<t>.routertl.lock, and `rr lock --update` moves

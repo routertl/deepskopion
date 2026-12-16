@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """The stream server waits a named, overridable time for the consumer's HELO_OK.
 
 wave_stream_v1 sets no HELO_OK deadline. The server gave a consumer 2.0 s after HELO; a RouteWave Debug build under

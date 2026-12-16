@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 # DS-P2.350: sourced by the Buildroot scripts, before they clone anything. Buildroot refuses a PATH
 # with whitespace only after the clone and the defconfig. WSL appends the Windows PATH, whose entries
 # have spaces.

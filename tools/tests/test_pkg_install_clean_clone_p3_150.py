@@ -484,7 +484,7 @@ def test_every_target_file_is_in_the_install_matrix() -> None:
 def test_de25_xpm_body_stubs_are_tracked_hash_pinned_synth_inputs() -> None:
     """Done-when (c): DE25 binder support is fetched with the package and hash-pinned in the lock.
 
-    DS-P2.360 (owner ruling 2026-11-18): the package tree is fetched by rr pkg install / rr workspace sync and never
+    DS-P2.360: the package tree is fetched by rr pkg install / rr workspace sync and never
     tracked, so the stubs are on disk after the fetch and absent from the index."""
     entry = _lock()["routertl/rr_ddr_stream"]
     target = yaml.safe_load(

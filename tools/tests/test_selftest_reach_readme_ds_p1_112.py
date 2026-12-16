@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.112: the README states the measured board-alone self-test reach.
 
 The README said the default targets generate their own bus traffic so a capture

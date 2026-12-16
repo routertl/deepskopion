@@ -4,7 +4,7 @@
 -- Project    : deepskopion (DS-P3.46 — DS-P2.51 cocotb regression, SPI side)
 -------------------------------------------------------------------------------
 -- File       : tb_spi_injector.vhd
--- Author     : Daniel J. Mazure <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure <djmazure@routertl.dev>
 -- Created    : 2026-05-22
 -- Standard   : VHDL'08
 -------------------------------------------------------------------------------

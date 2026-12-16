@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Import roots for the datalogger-builder tests.
 
 The tests import the builder's modules (``configurator``, ``datalogger_gather_gen``)

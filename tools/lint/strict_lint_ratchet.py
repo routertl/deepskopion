@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """The strict lint count can only go down (DS-P2.352).
 
 DeepSkopion runs `rr linting --profile routertl-vhdl-strict-provisional` over every directory in SRCS (hw/rtl plus the other

@@ -6,7 +6,7 @@
 -- Project    : deepskopion / datalogger self-validation (DS-P2.51)
 -------------------------------------------------------------------------------
 -- File       : ds_emio_mux.vhd
--- Author     : Daniel J. Mazure  <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure  <djmazure@routertl.dev>
 -- Created    : 2026-05-24
 -- Standard   : VHDL-2008
 -------------------------------------------------------------------------------

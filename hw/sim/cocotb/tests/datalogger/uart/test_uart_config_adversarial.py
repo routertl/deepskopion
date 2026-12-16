@@ -172,7 +172,6 @@ async def explicit_config_7e1(dut):
 
 
 # ── 3. ADVERSARIAL: mid-stream reconfigure between explicit formats ───────────
-# Red until RTL-P2.2215: UartSource cannot retire its strict monitor, so src8's monitor fails src7's frames (DS-P3.222).
 @cocotb.test()
 async def midstream_reconfig_switches_format(dut):
     """Latch explicit 8N1, decode a burst; re-latch explicit 7-bit mid-run and
@@ -200,6 +199,7 @@ async def midstream_reconfig_switches_format(dut):
     await latch_config(dut, dev_id, w7)
     await ClockCycles(dut.CLK, 100)
     burst2 = [0x21, 0x22, 0x33, 0x44, 0x55, 0x66]
+    src8.close()   # its strict 8N1 monitor would judge the 7-bit frames; src7 brings its own
     src7 = UartSource(dut.UART_IN, baud=BAUD_RATE, bits=7, stop_bits=1, parity="none")
     await src7.write_bytes(burst2)
     await _settle(len(burst2), 7, "none", 1)

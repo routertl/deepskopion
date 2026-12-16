@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.138: a tiny unit sim must not depend on unrelated root-project units.
 
 `rr sim run test_config_control` on a fresh tree aborted in the ROOT-project

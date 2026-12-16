@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.343: arm_spi arms the on-chip SPI responder and, with a route, owns the whole EMIO_MUX_SEL.
 
 The board's live_capture_client sends op=stim before op=edge_route, and arm_spi waits after each byte, so an edge

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.65 — one isolated `rr sim sweep` bench per arbitrary-mix mechanism.
 
 Each bench is built so that only its own mechanism is on the path. Frozen

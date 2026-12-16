@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.313: arm_edge switches EMIO_MUX_SEL to the stimulus line before it enables the edge logger.
 
 Enabled first, the logger read the header pin (held high by the header pull-up) and recorded a rise at enable and a

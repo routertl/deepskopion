@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.206: the commit gate runs the PolarFire RouteWave render checks.
 
 test_pfsoc_mmio_routewave_p2_128.py and test_pfsoc_rea_mmio_rr_capture_ds_p2_128.py

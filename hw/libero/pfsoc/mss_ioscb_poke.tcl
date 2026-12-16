@@ -1,7 +1,7 @@
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 #
-# DS-P2.145 (PF-L0e) IOSCB LIVE-POKE experiment (OWNER DECISION step 2).
+# DS-P2.145 (PF-L0e) IOSCB LIVE-POKE experiment (step 2 of the comparison with the factory image).
 #
 # While OUR silent HSS runs from eNVM, JTAG-write (via a halted U54, which shares
 # the globally-mapped MSS address space) the FACTORY-measured values for the

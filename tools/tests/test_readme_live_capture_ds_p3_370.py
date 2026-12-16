@@ -16,8 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 NOTES = ROOT / "docs" / "RELEASE_NOTES.md"
 GIF_REL = "docs/images/live_capture.gif"
-CAPTION = ("*A live recording from a Zybo Z7-20 with the standard build. The board generates the traffic itself here; "
-           "nothing is connected to it.*")
+CAPTION = "*RouteWave attached to a Zybo Z7-20 while the self-test sends UART, SPI, I2C and edge traffic.*"
 MAX_BYTES = 2_000_000
 
 
@@ -81,7 +80,7 @@ def test_a_missing_gif_provenance_or_can_fd_row_is_reported():
     no_prov = re.sub(r"made on \d{4}-\d{2}-\d{2} with RouteWave", "made with RouteWave", notes)
     assert no_prov != notes and _problems(text, gif, no_prov) == [
         "the release notes have no provenance row for the GIF (date, RouteWave and RouteRTL versions, build)"]
-    for changed in (text.replace("with the standard build.", "with a test build.", 1), text.replace(f"]({GIF_REL})", "](x.gif)", 1)):
+    for changed in (text.replace("SPI, I2C and edge traffic.*", "SPI and I2C traffic.*", 1), text.replace(f"]({GIF_REL})", "](x.gif)", 1)):
         assert changed != text and _problems(changed, gif, notes) == [
             "the README does not show the GIF with its caption right below it"]
     no_can_fd = text.replace("- CAN and CAN FD\n", "- CAN\n")

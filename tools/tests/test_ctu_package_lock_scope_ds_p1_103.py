@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.103: the CTU CAN FD core is a bench-only package; no product reaches it.
 
 The CTU targets (canfd_demo, de25_canfd) moved to bench/targets/. routertl's rule that leaves a package out of

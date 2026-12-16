@@ -892,8 +892,8 @@ def _known_allowed_literal(name: str, value: bytes) -> bool:
                for suffix, values in allowed.items())
 
 
-# Reviewed exact-match exceptions for upstream constants in image members
-# (owner ruling 2026-11-11): one member, one finding kind, one literal per entry.
+# Reviewed exact-match exceptions for upstream constants in image members:
+# one member, one finding kind, one literal per entry.
 EXCEPTIONS_FILE = ROOT / "tools" / "public_artifact_hygiene_exceptions.yml"
 _EXCEPTION_KEYS = {"member", "kind", "literal", "source"}
 _exceptions_cache: dict[Path, frozenset[tuple[str, str, bytes]]] = {}

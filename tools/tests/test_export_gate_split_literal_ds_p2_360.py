@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.360: the export gate sees a private address or a cable serial split across adjacent string literals.
 
 The public export of 2026-11-18 carried a bench board address in a test fixture written as two adjacent bytes

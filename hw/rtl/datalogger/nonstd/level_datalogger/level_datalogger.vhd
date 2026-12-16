@@ -6,7 +6,7 @@
 -- Project    : datalogger
 -------------------------------------------------------------------------------
 -- File       : level_datalogger.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    :
 -- Created    : 2025-06-10
 -- Last update: 2025-06-10
@@ -20,7 +20,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2025-02-11  1.0      dmazure Created
+-- 2025-02-11  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 library ieee;

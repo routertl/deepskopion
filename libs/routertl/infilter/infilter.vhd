@@ -6,7 +6,7 @@
 -- Project    : 
 -------------------------------------------------------------------------------
 -- File       : infilter.vhd
--- Author     : Daniel  <daniel.mazure.external@tich.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL SDK
 -- Created    : 2024-08-16
 -- Last update: 2024-09-04

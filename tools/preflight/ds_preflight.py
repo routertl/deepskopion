@@ -452,7 +452,7 @@ HOST_DISK_MARKER = Path(".routertl_cache") / "ds_preflight_host_disk.json"
 def _check_host_disk(p: Probe, d: dict, root: Path) -> Result:
     """The free-disk floor is room for one build that has not started yet.
 
-    DS-P3.210 (owner ruling 2026-11-06, "check once per job"): rr runs the
+    DS-P3.210 ("check once per job"): rr runs the
     pre-build hooks more than once in one job (before the project step and
     again before synthesis), and the second run would count the job's own new
     project against the floor (measured: 62 GB at the first run, 58.5 GB at the

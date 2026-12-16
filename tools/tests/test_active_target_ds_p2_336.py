@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.336: every tool resolves the active target the way rr does.
 
 rr picks the target from $RR_TARGET, then the untracked

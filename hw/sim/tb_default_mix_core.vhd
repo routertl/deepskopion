@@ -1,5 +1,5 @@
 -- rr unknown-llm (AI-generated)
--- SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+-- SPDX-License-Identifier: CERN-OHL-W-2.0
 -------------------------------------------------------------------------------
 -- Title      : tb_default_mix_core
 -- Project    : deepskopion / DS-P1.104

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # The DE25 reference design (target de25_datalogger). Published with `rr ref publish ref_design/de25.yml`.
 ref_design:
   org: routertl

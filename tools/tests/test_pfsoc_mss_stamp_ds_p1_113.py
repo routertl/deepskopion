@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.113: the HSS IOMUX overlay reads the MSS component RouteRTL generated, never a tracked path.
 
 RouteRTL generates the PolarFire MSS component (.cxz) from the tracked disco_mss.cfg at Libero-flow time and writes

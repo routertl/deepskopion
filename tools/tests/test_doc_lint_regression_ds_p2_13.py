@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.13 — Wire `make doc-lint` into the pytest regression suite.
 
 Runs tools/doc-lint/check_links.py as a subprocess from the repository root,

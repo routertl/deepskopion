@@ -5,7 +5,7 @@
 -- Project    : deepskopion
 -------------------------------------------------------------------------------
 -- File       : uart_pkg.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
@@ -20,7 +20,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2025-11-05  1.0      dmazure Created
+-- 2025-11-05  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 library ieee;

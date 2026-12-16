@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P2.315: arm_uart, arm_i2c and arm_spi must put their logger on the stimulus line before they enable it.
 
 Silicon (DE25 C3 F2 and C4 A2-pos, 2026-11-15): the I2C positive leg carried a leading stop_error 1.04 ms after the

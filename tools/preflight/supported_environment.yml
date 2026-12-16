@@ -302,8 +302,7 @@ traffic_source:
 # yes and no, `date`, `rr` and `evidence`. `rr` is the RouteRTL that ran the step, as `rr --version` printed it at
 # run time: a release ("5.7.0") or a bench checkout ("main <sha>"). Every new entry records it. "not recorded" marks
 # an older run whose version was not kept; it is allowed only on a preview target or one with `remeasure: pending`.
-# `status: supported` needs clean_clone_build yes on a release at or above routertl.min (owner ruling 2026-12-02:
-# DE25 and PolarFire SoC are supported on their routertl 5.8.0 clean-clone builds). tools/tests/test_board_table_matches_declaration_ds_p1_130.py holds the
+# `status: supported` needs clean_clone_build yes on a release at or above routertl.min. tools/tests/test_board_table_matches_declaration_ds_p1_130.py holds the
 # README table to this block.
 targets:
   zybo_datalogger:

@@ -608,7 +608,7 @@ def _plant_build_tree(root: pathlib.Path) -> None:
 
 
 def test_host_disk_is_checked_once_per_queue_job(tmp_path, monkeypatch):
-    """Owner ruling 2026-11-06, "check once per job": measured, the first
+    """The disk is checked once per job: measured, the first
     pre-build run of a canfd_demo job saw 62 GB, the second 58.5 GB, and the
     job was refused by its own project. The second run of the same job skips
     the disk check and says so; every other check still runs."""

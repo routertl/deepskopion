@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.108: arm_edge clears STIM_EDGE_CONTROL before it writes the finite vector, so the vector replays.
 
 ``ds_stimulus_gen`` p_edge restarts the finite vector only on a bit[0] 0->1 transition; a second write of 0x3 over an

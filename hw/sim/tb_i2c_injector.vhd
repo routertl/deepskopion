@@ -4,7 +4,7 @@
 -- Project    : deepskopion (DS-P3.43 — DS-P2.51 cocotb regression)
 -------------------------------------------------------------------------------
 -- File       : tb_i2c_injector.vhd
--- Author     : Daniel J. Mazure <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure <djmazure@routertl.dev>
 -- Created    : 2026-05-22
 -- Standard   : VHDL'08
 -------------------------------------------------------------------------------

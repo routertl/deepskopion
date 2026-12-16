@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.187: a commit that leaves routertl.lock stale is refused.
 
 These tests run the hook's own leg, cut out of hooks/pre-commit.local, in a

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 """DS-P2.145 (PF-L0e) — raw binary -> Intel HEX for the fpgenprog eNVM client.
 

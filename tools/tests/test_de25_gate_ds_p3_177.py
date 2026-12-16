@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.177: the gate runs both DE25 Linux suites under an unprivileged PATH.
 
 Eight tests across sw/linux/de25/test_de25_linux_image.py and

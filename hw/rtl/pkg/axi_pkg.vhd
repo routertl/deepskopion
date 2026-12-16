@@ -5,7 +5,7 @@
 -- Project    :
 -------------------------------------------------------------------------------
 -- File       : axi_pkg.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    :
 -- Created    : 2024-07-06
 -- Last update: 2024-07-18
@@ -18,7 +18,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2024-07-06  1.0      dmazure Created
+-- 2024-07-06  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 library ieee;

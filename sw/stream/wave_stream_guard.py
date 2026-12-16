@@ -18,7 +18,7 @@ path ``check_session()`` drives over a whole recorded session) so a live
 judgement is provably the SAME judgement the fixtures are held to, not a
 hand-rolled approximation of it.
 
-DIRECTION MATTERS (owner ruling, DS-P2.89 revision): the guard is a DETECTOR
+DIRECTION MATTERS (DS-P2.89): the guard is a DETECTOR
 on the golden path, not an admission-control gate, and rollback semantics
 depend on WHO produced the frame.
 

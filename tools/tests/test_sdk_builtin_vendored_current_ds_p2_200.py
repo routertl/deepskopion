@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.200: a vendored SDK-builtin unit is the unit the SDK ships.
 
 The vendored edge_detector kept a reset defect the SDK had fixed. Sims that also

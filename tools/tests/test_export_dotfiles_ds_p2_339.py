@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.339: no exported dotfile or dot-directory file carries an internal ticket ID.
 
 DS-P2.338 held the exported .gitattributes to the docs' no-ticket-ID rule. The

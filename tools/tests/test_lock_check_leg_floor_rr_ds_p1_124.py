@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.124: the bench lock check runs the declared floor rr, not whatever `rr` is first on PATH.
 
 The lock records what the declared floor produces (DS-P2.347) and CI's floor leg runs the published

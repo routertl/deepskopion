@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.103: targets/ holds exactly the three shipped products; every other target lives in bench/targets/.
 
 tools/target_files.py is the one place that says where target files live. A scan that walks only targets/*.yml

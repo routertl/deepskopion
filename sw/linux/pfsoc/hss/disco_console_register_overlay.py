@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 """Surgically adopt the FACTORY diagnostic's proven console register values into
 the HSS build via the Microchip-sanctioned ``mss_sw_config.h`` override seam.
 
-WHY THIS EXISTS (DS-P2.145 / PF-L0e — OWNER DECISION "REPLICATE-THE-FACTORY")
-----------------------------------------------------------------------------
+WHY THIS EXISTS (DS-P2.145 / PF-L0e — "REPLICATE-THE-FACTORY")
+-------------------------------------------------------------
 The differential-against-factory (``docs/hardware/pf-l0e/evidence/diff_2026-09-15/``)
 read, from live silicon, the full MSS register set of BOTH the factory diagnostic
-(which DOES talk on MMUART0) and our HSS (silent). The OWNER DECISION for this
-resume is: *make our HSS program the FACTORY'S working console configuration —
+(which DOES talk on MMUART0) and our HSS (silent). The approach that
+follows from it: *make our HSS program the FACTORY'S working console configuration —
 at minimum the MMUART0 routing rows (IOMUX0/3/4 factory values) — via the
 pre-build overlay path; be surgical: only adopt factory values for rows in the
 DIFF; keep the XML value where factory and XML already agree.*

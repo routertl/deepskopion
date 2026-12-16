@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.106: the Zybo (Zynq-7000) python overlay is built, never taken from a stale tarball.
 
 Measured 2026-11-16 on 74fa34e5: the committed sw/linux/python_overlay.tar.gz (June) did carry

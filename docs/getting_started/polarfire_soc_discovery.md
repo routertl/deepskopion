@@ -1,5 +1,9 @@
 # Build and run on the PolarFire SoC Discovery Kit
 
+On the kit used for testing, 4 of 50 cold boots with the FPGA image of this release stopped before the capture daemon
+started (2026-12-16; a true rate of 3 to 19 % fits this count). Powering the kit off for at least 300 s and on again
+is the way to retry. The [release notes](../RELEASE_NOTES.md) describe it.
+
 RouteRTL installed in a Python 3.11 virtual environment, that environment active, and the clone as the current
 directory, as in [Install RouteRTL and clone the repository](host_setup.md#install-routertl-and-clone-the-repository).
 
@@ -28,7 +32,9 @@ rr pkg install
 pip install -r requirements.txt
 python3 tools/preflight/ds_preflight.py --stage build
 
-# 3. Build the FPGA design (Libero SoC); the result is a FlashPro Express job
+# 3. Build the FPGA design (Libero SoC); the result is a FlashPro Express job. Check before it:
+#    `rr eda discover` lists libero-2025.2 with its folder. Without that line LIBERO_DIR names it, for example
+#    export LIBERO_DIR=/srv/eda/microchip/libero_soc/Libero_SoC
 rr synth run
 rr implementation run
 rr bitstream run
@@ -124,7 +130,8 @@ kernel, the root file system and the capture daemon. The first boot follows [Fir
 Between two power-ons the kit stays off for at least 300 s. After a shorter off time the next boot can stop in the
 boot loader, with `DDR-Hi size is 888 MiB` as its last console line: on the kit used for testing, 9 of 9 cold boots
 stopped there after about 70 s off following a boot that ran 300 s, and 0 of 24 stopped there after at least 300 s
-off. A boot that stopped is recovered by powering the kit off for at least 300 s and on again.
+off. Of those 24, 4 stopped later, before the capture daemon started. The [release notes](../RELEASE_NOTES.md) describe
+this. A boot that stopped is recovered by powering the kit off for at least 300 s and on again.
 
 ## Connecting signals
 

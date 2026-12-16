@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.66 — the generator owns the logical-pin -> board-pin map.
 
 configurator.py numbers a mix's logical capture pins 0..N. Before DS-P1.66

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """The active build target, resolved the way ``rr`` resolves it.
 
 ``rr`` picks the target in this order (routertl RTL-P2.2179, in every release

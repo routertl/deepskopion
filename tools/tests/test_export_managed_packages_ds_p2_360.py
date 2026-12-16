@@ -1,8 +1,8 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.360: the public export refuses tracked files under a package that rr fetches from its own repository.
 
-Owner ruling 2026-11-18: registry IP comes from `rr pkg add` / `rr workspace sync`, never as a vendored copy in
+Registry IP comes from `rr pkg add` / `rr workspace sync`, never as a vendored copy in
 this repository. The export (tools/export_github.py) and the staged-tree gate the pre-commit hook runs read ip.lock:
 every package whose url is not ``sdk://`` has its local_path filled by the fetch, so a tracked path under it is
 refused. ``sdk://`` units (edge_counter, lfsr, ... from the RouteRTL SDK) are not fetched packages and pass.

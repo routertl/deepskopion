@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Refuse a `pip install -r requirements.txt` that downgraded a package.
 
 The README installs routertl first and requirements.txt second. An exact pin

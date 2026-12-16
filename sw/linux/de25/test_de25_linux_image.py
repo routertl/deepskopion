@@ -610,7 +610,7 @@ def test_socketcan_sources_are_pinned_by_url_and_sha256():
     """DS-P2.227: both source archives are fetched by exact URL and verified."""
     m = de25_linux_image
     assert m.IPROUTE2_URL.endswith("/" + m.IPROUTE2_ARCHIVE)
-    assert m.IPROUTE2_URL.startswith("https://mirrors.edge.kernel.org/")
+    assert m.IPROUTE2_URL.startswith("https://cdn.kernel.org/")
     assert m.CAN_UTILS_URL.startswith("https://github.com/linux-can/can-utils/")
     assert m.CAN_UTILS_URL.endswith(f"/v{m.CAN_UTILS_VERSION}.tar.gz")
     for digest in (m.IPROUTE2_SHA256, m.CAN_UTILS_SHA256):

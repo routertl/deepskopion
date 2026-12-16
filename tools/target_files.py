@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Where this repository's rr target files live (DS-P1.103).
 
 targets/ holds the three shipped products and nothing else. Every other target (fixtures, CTU CAN FD bench

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P1.65 — Arbitrary datalogger mix elaboration and per-protocol traffic smoke test.
 
 Swept across build profiles via `rr sim sweep --tests test_datalogger_mix_sweep`

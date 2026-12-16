@@ -6,7 +6,7 @@
 -- Project    : datalogger
 -------------------------------------------------------------------------------
 -- File       : timestamp_sync.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    :
 -- Created    : 2025-06-18
 -- Last update: 2025-06-18
@@ -19,7 +19,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2025-09-25  1.0      dmazure Created
+-- 2025-09-25  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 library ieee;

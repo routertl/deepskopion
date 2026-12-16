@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.460: the strict lint ratchet measures hw/rtl, and a scan of 0 files cannot pass it.
 
 rr linting with the declared profile and no --src scans the default `src` forest, which does not exist here: 0 files,

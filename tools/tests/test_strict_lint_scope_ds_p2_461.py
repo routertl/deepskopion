@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.461: the strict lint ratchet measures every hw/ directory that holds HDL, not only hw/rtl.
 
 HDL in hw/classic_eye, hw/classic_xb, hw/eye_loopback, hw/pfsoc_rea and hw/sim was invisible to the ratchet: a strict

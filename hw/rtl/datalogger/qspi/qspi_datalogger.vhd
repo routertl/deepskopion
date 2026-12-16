@@ -6,7 +6,7 @@
 -- Project    : datalogger
 -------------------------------------------------------------------------------
 -- File       : qspi_datalogger.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    :
 -- Created    : 2025-02-11
 -- Last update: 2025-02-11
@@ -19,7 +19,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2025-02-11  1.0      dmazure Created
+-- 2025-02-11  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 library ieee;

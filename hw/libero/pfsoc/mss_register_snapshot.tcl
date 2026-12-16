@@ -1,8 +1,8 @@
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 #
 # DS-P2.145 (PF-L0e) — MSS register snapshot for the differential-against-factory
-# diff (OWNER DECISION). Reads the full MSS-init-relevant register set through a
+# diff. Reads the full MSS-init-relevant register set through a
 # HALTED U54 (the E51 free-runs the eNVM firmware and is un-haltable; the U54s
 # halt cleanly and share the same globally-mapped MSS SYSREG / peripheral space).
 #
@@ -90,7 +90,7 @@ rd IOSCB_IO_CALIB_DDR_STAT  0x3e040004
 rd IOSCB_IO_CALIB_SGMII     0x3e800000
 
 # ---------------------------------------------------------------------------
-# DS-P2.145 IOSCB ITERATION (OWNER DECISION step 1) — the SCB-space bank-2
+# DS-P2.145 IOSCB ITERATION (step 1 of the comparison) — the SCB-space bank-2
 # enable / calibration layer that gates the PHYSICAL MMUART0 pads. The prior
 # REPLICATE-THE-FACTORY leg proved the IOMUX word (SYSREG 0x2000220x) is
 # byte-identical to the factory yet the console is still silent, so the

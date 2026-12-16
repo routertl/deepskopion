@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Python 3.10 is outside the supported envelope but still builds: the build preflight warns, it does not fail.
 
 The supported envelope starts at Python 3.11 because RouteRTL drops 3.10 in a coming minor release. Nothing in

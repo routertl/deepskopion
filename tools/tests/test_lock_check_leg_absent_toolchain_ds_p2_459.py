@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.459: lock_check_leg's verdict when the vendor tool is not installed on the machine judging the lock.
 
 Measured 2026-12-03 on the public CI floor leg (no Quartus, no Vivado on the runner): rr 5.8.0 `rr lock --check`

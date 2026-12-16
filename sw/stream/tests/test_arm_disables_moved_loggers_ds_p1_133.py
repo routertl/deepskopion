@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.133: a stimulus arm disables the data loggers of the protocols it moves off "internal".
 
 Each arm overwrites EMIO_MUX_SEL, so a protocol whose source bit was 1 (the stimulus) returns to its PMOD header

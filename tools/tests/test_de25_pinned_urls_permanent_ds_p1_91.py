@@ -41,10 +41,14 @@ LI = _load("de25_linux_image")
 
 
 def _pinned_urls() -> dict[str, str]:
+    """Every *_URL constant of the two tools, so a new download is checked without an edit here.
+
+    An address written straight into a download call, not as a constant, is not seen."""
     urls = {name: spec["url"] for name, spec in TC.OPENSSL_INPUTS.items()}
-    urls["toolchain"] = TC.TOOLCHAIN_URL
-    urls["msgpack"] = LI.MSGPACK_URL
-    urls["python"] = LI.PYTHON_URL
+    for module in (TC, LI):
+        for name, value in vars(module).items():
+            if name.endswith("_URL") and not name.endswith("_BASE_URL") and isinstance(value, str):
+                urls[name] = value
     return urls
 
 
@@ -58,8 +62,15 @@ _ROLLING_POOL = re.compile(
 
 def test_every_pinned_url_is_collected():
     urls = _pinned_urls()
-    assert len(urls) == 5, urls
+    assert len(urls) == 7, urls
     assert all(u.startswith("https://") for u in urls.values()), urls
+
+
+def test_a_new_url_constant_is_collected_by_itself(monkeypatch):
+    """iproute2 and can-utils were missing from a hand-written list, so a dead address passed the network check."""
+    assert {"IPROUTE2_URL", "CAN_UTILS_URL"} <= set(_pinned_urls())
+    monkeypatch.setattr(LI, "NEW_TOOL_URL", "https://host.invalid/new-tool.tar.gz", raising=False)
+    assert _pinned_urls()["NEW_TOOL_URL"] == "https://host.invalid/new-tool.tar.gz"
 
 
 @pytest.mark.parametrize("name", sorted(_pinned_urls()))
@@ -94,3 +105,23 @@ def test_every_pinned_url_answers_200(name):
     except urllib.error.HTTPError as exc:
         status = exc.code
     assert status == 200, f"{name}: {url} answered {status}"
+
+
+@pytest.mark.parametrize("module", [TC, LI], ids=["toolchain_stage", "linux_image"])
+def test_a_failed_download_names_the_address_and_the_file(module, tmp_path, monkeypatch):
+    """A build stopped with nothing but "HTTP Error 404: Not Found" when a mirror dropped iproute2."""
+    url, archive = "https://host.invalid/pub/thing-1.0.tar.xz", tmp_path / "cache" / "thing-1.0.tar.xz"
+
+    def not_found(address, filename):
+        raise urllib.error.HTTPError(address, 404, "Not Found", None, None)
+
+    monkeypatch.setattr(urllib.request, "urlretrieve", not_found)
+    with pytest.raises(RuntimeError) as caught:
+        if module is TC:
+            module._fetch(archive, url, "0" * 64, "thing-1.0")
+        else:
+            module._fetch_pinned(archive, url=url, expected="0" * 64, label="thing-1.0")
+    text = str(caught.value)
+    assert url in text and str(archive) in text and "404" in text and "thing-1.0" in text, text
+    assert "\n" not in text, text
+    assert list(archive.parent.iterdir()) == [], "a partial download was left behind"

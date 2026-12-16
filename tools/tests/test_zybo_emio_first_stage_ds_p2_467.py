@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.467 / DS-P2.472 — the Zybo synchroniser first stages (EMIO probe, SPI edge): no timing exception,
 and a build check per register group that keeps it true.
 

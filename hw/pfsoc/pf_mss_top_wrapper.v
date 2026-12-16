@@ -1,5 +1,5 @@
 // rr unknown-llm (AI-generated)
-// SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+// SPDX-License-Identifier: CERN-OHL-W-2.0
 // SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 //
 // Top-level HDL wrapper for PolarFire SoC Discovery Kit MSS & SmartDesign design.

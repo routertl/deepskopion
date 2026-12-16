@@ -4,7 +4,7 @@
 -- Project    : deepskopion
 -------------------------------------------------------------------------------
 -- File       : tb_i2c_datalogger.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    :
 -- Created    : 2026-02-02
 -- Standard   : VHDL'08

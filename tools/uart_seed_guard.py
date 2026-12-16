@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.227: UART cocotb tests must draw reproducible stimulus without ``--seed``.
 
 cocotb 2.x reseeds Python's ``random`` before EVERY test with

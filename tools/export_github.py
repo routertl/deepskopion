@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Re-runnable GitHub export script for Deepskopion.
 
 Exports a clean orphan git repository from a Bitbucket checkout sha:
@@ -44,8 +44,8 @@ def managed_package_roots(treeish: str, root: Path) -> list[str]:
     """DS-P2.360: the local_path of every ip.lock package fetched from a remote (url not ``sdk://``) at ``treeish``.
 
     Those directories are filled by `rr workspace sync` / `rr pkg add` from the package's own repository, so a
-    tracked copy under one is vendored registry IP, which the public export must not carry (owner ruling
-    2026-11-18). ``sdk://`` units come from the RouteRTL SDK and are not fetched packages. No ip.lock: no roots."""
+    tracked copy under one is vendored registry IP, which the public export must not carry.
+    ``sdk://`` units come from the RouteRTL SDK and are not fetched packages. No ip.lock: no roots."""
     import yaml
 
     shown = subprocess.run(["git", "-C", str(root), "show", f"{treeish}:ip.lock"],

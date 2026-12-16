@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-FileCopyrightText: 2026 Daniel J. Mazure
 """Point the HSS Discovery-Kit build at the AUTHORITATIVE MSS design XML so the
 generated MSS-I/O config drives MMUART_4 -> MSSIO_B2 (the reference console routing).

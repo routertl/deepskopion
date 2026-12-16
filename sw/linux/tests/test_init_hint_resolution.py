@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.162 regression guard: init-script hints must resolve on init PATH.
 
 MEASURED 2026-09-24 on the PolarFire kit (DS-P2.128, rr-built card):

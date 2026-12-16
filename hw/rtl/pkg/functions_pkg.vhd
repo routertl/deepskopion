@@ -20,7 +20,7 @@
 -------------------------------------------------------------------------------
 -- File       : functions_pkg.vhd  (filename unchanged for git history)
 -- Description: Legacy helper functions (package deepskopion_legacy_functions_pkg).
--- Author     :   <djmazure@routertl.com>
+-- Author     :   <djmazure@routertl.dev>
 -- Standard   : VHDL-2008
 -------------------------------------------------------------------------------
 

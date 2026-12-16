@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.315: arm_uart, arm_i2c and arm_spi switch EMIO_MUX_SEL before they reset and enable their data logger.
 
 Enabled on the header pin, the UART logger calibrated its baud on the header-to-stimulus step and the I2C logger

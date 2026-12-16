@@ -6,7 +6,7 @@
 -- Project    : 
 -------------------------------------------------------------------------------
 -- File       : ram_lut.vhd
--- Author     : Daniel  <daniel.mazure.external@tich.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : 
 -- Created    : 2024-06-19
 -- Last update: 2024-08-16

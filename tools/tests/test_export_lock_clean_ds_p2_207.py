@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.207: a fresh public export's lock is current before any build.
 
 A newcomer's first commands on the export are `rr pkg install` and then any

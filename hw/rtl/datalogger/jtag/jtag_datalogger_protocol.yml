@@ -1,6 +1,6 @@
 # =============================================================================
 # JTAG Datalogger Protocol Definition  (DRAFT v0.1 — co-refine with the RTL)
-# Foundation: bitbucket.org/dasjimaz/jtag (JTAG_master.vhd TAP FSM + IR/DR)
+# Foundation: an earlier JTAG master design of the author (JTAG_master.vhd TAP FSM + IR/DR)
 # =============================================================================
 # Defines the HW<->SW protocol for a PASSIVE JTAG / IEEE 1149.1 datalogger.
 # Message width is 32 bits, matching every other deepskopion datalogger.
@@ -206,7 +206,7 @@ open_points:
       concatenated stream; chain splitting (configurable per-device IR lengths,
       mirroring the I2C-injector address config) is a Phase-3 feature.
   - self_test: >
-      The existing JTAG *master* IP (dasjimaz/jtag) becomes the on-chip injector
+      The author's existing JTAG *master* IP becomes the on-chip injector
       driving a TAP; this datalogger is the DUT watching it — the same SelfTestBench
       master-drives / datalogger-watches pattern used for the EMIO dataloggers.
 

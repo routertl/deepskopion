@@ -1,6 +1,6 @@
 # Reviewed exceptions for tools/public_artifact_hygiene.py: upstream constants
 # compiled into third-party runtimes of the Zybo images (class F of the image
-# hygiene triage). Owner ruling 2026-11-11: exact match only.
+# hygiene triage). Exact match only.
 #
 # Each entry excuses ONE literal in ONE archive member, and nothing else:
 #   member   the member path inside the image, compared whole: a finding matches

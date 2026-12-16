@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Fetched IP packages for tests that read their files (DS-P2.360).
 
 Registry IP (ip.lock packages whose url is not ``sdk://``) is not tracked in this repository; `rr workspace sync` /

@@ -1,8 +1,8 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.104: the three products ship one default data logger mix, every input on an external header pin.
 
-Owner ruling 2026-11-13 and its addenda: the default is 2 UART, 2 I2C, 1 SPI, 1 CAN FD and 3 EDGE data
+The default is 2 UART, 2 I2C, 1 SPI, 1 CAN FD and 3 EDGE data
 loggers (14 inputs), no JTAG, one shared mix file read by zybo_datalogger, de25_datalogger and
 pfsoc_datalogger, with the final pin table
 
@@ -160,7 +160,9 @@ def test_no_ctu_package_in_the_product_build(target):
 
 def test_the_ctu_named_stub_is_project_code():
     text = STUB.read_text(encoding="utf-8")
+    # REUSE-IgnoreStart
     m = re.search(r"SPDX-License-Identifier:\s*(\S+)", text)
+    # REUSE-IgnoreEnd
     assert m and m.group(1) in PROJECT_LICENCES, m and m.group(1)
     assert not re.search(r"Czech Technical|Ondrej Ille|Jerabek|Copyright|NonCommercial", text, re.I)
     reuse = (ROOT / "REUSE.toml").read_text(encoding="utf-8")

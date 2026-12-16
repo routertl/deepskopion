@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """
 test_spi_route_fifo_and_miso_ds_p2_386: the production SPI arm queues ONE byte
 per transfer, and the responder behaves correctly with no trailing pad.

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Inputs the public export drops (DS-P1.136).
 
 A public test that reads a file the export drops (a DROP verdict in docs/REDISTRIBUTION.md, the rules of

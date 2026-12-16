@@ -6,7 +6,7 @@
 -- Project    : deepskopion / datalogger self-validation (DS-P2.51 Phase 2)
 -------------------------------------------------------------------------------
 -- File       : spi_injector.vhd
--- Author     : Daniel J. Mazure  <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure  <djmazure@routertl.dev>
 -- Created    : 2026-05-22
 -- Standard   : VHDL-2008
 -------------------------------------------------------------------------------

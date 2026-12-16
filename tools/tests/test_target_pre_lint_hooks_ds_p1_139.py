@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.139: every target that lints declares, as pre_lint hooks, the generators whose output its lint reads.
 
 `rr linting` reads the target's sources before anything is built. Some of those sources are gitignored files a

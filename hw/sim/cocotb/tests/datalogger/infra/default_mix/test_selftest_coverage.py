@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """Self-test coverage: which default-mix data loggers a board-alone source reaches.
 
 Bench: hw/sim/tb_selftest_coverage.vhd, the real deepskopion_core with the

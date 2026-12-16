@@ -4,7 +4,7 @@
 -- Project    : deepskopion / datalogger self-validation (DS-P2.100, DS-D.38 option a)
 -------------------------------------------------------------------------------
 -- File       : ds_stimulus_gen.vhd
--- Author     : Daniel J. Mazure  <djmazure@routertl.com>
+-- Author     : Daniel J. Mazure  <djmazure@routertl.dev>
 -- Created    : 2026-08-25
 -- Standard   : VHDL-2008
 -- SPDX-FileCopyrightText: 2026 Daniel J. Mazure

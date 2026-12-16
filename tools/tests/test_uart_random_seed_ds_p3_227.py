@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.227: UART cocotb tests draw reproducible stimulus without ``--seed``.
 
 cocotb 2.x reseeds ``random`` before every test from the regression seed, which

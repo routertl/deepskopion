@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """
 test_fic0_stall_capture_ds_p2_326 — DS-P2.326: what the PolarFire FIC0 read analyzer would store, through the real
 FIC0 front end.

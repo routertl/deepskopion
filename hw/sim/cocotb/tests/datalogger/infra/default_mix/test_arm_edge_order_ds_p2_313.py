@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P2.313: arm_edge must put the edge logger on the stimulus line before it enables it.
 
 DE25 C4 A3 (2026-11-15, image 7041ae2e): with the header pull-up of DS-P2.309 the EDGE#1 header input idles HIGH.

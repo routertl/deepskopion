@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.306: a commit that adds an HDL file no lock lists yet is judged against every target lock.
 
 ccc83cb0 (hw/sim/tb_pfsoc_fic0_regbank_read.vhd) and 906b6a14 (hw/sim/tb_default_mix_core.vhd) each added one

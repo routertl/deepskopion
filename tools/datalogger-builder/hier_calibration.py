@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """Sum a Libero compile-netlist hierarchy CSV under a hierarchy prefix, refusing a prefix that matches nothing.
 
 The configurator's PolarFire constants are calibrated from the per-module CSV Libero writes for a build

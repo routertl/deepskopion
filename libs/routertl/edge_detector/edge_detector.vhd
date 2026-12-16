@@ -6,7 +6,7 @@
 -- Project    : 
 -------------------------------------------------------------------------------
 -- File       : edge_detector.vhd
--- Author     : Daniel  <daniel.mazure.external@tich.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL SDK
 -- Created    : 2024-11-18
 -- Last update: 2024-11-18

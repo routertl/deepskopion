@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.274: a calibration prefix that matches no row of a hierarchy CSV is an error, never zero resources.
 
 DS-P2.326 moved the PolarFire core under `u_fabric/`, so the pre-refactor gather prefix

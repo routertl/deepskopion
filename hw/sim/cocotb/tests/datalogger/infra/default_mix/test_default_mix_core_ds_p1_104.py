@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P1.104 C4: the default data logger mix, end to end through the real deepskopion_core.
 
 Bench: hw/sim/tb_default_mix_core.vhd. The test drives the core's header inputs
@@ -7,7 +7,7 @@ Bench: hw/sim/tb_default_mix_core.vhd. The test drives the core's header inputs
 logger only through the core's AXI-Lite regbank port, and reads the records at
 the generated gather's output inside the core.
 
-The default mix (owner ruling 2026-11-13, DS-D.53), with the header pin each
+The default mix (DS-D.53), with the header pin each
 input sits on:
 
   I2C#4  SCL ja(0) SDA ja(1)      I2C#5  SCL ja(2) SDA ja(3)

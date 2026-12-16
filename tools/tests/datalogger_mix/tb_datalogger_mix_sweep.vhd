@@ -1,5 +1,5 @@
 -- rr unknown-llm (AI-generated)
--- SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+-- SPDX-License-Identifier: MPL-2.0
 -------------------------------------------------------------------------------
 -- Title      : tb_datalogger_mix_sweep
 -- Project    : deepskopion (DS-P1.65)

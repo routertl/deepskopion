@@ -111,7 +111,7 @@ NATIVE_EDGE_CFLAGS = (
 # in sw/linux/de25/kernel_de25.config-fragment.
 IPROUTE2_VERSION = "6.18.0"
 IPROUTE2_ARCHIVE = f"iproute2-{IPROUTE2_VERSION}.tar.xz"
-IPROUTE2_URL = ("https://mirrors.edge.kernel.org/pub/linux/utils/net/iproute2/"
+IPROUTE2_URL = ("https://cdn.kernel.org/pub/linux/utils/net/iproute2/"
                 + IPROUTE2_ARCHIVE)
 # kernel.org's signed sha256sums.asc for the iproute2 directory.
 IPROUTE2_SHA256 = "6ba520e1975e4c50dc931eeae91ea37c198b8a173744885f8895b84325f9d456"
@@ -885,7 +885,10 @@ def _fetch_pinned(archive: Path, *, url: str, expected: str, label: str) -> None
     os.close(fd)
     tmp = Path(tmp_name)
     try:
-        urllib.request.urlretrieve(url, tmp)  # controlled, checksum-pinned URL
+        try:
+            urllib.request.urlretrieve(url, tmp)  # controlled, checksum-pinned URL
+        except OSError as exc:
+            raise RuntimeError(f"cannot download {label} from {url}: {exc}; the same file (sha256 {expected}) can be put at {archive}") from exc
         actual = _sha256(tmp)
         if actual != expected:
             raise RuntimeError(

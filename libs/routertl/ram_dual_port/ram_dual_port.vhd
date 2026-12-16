@@ -6,7 +6,7 @@
 -- Project    : ssi
 ------------------------------------------------------------------------------
 -- File       : ram_dual_port.vhd
--- Author     : Daniel  <daniel.mazure.external@tich.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL SDK
 -- Created    : 2024-06-19
 -- Last update: 2024-08-16

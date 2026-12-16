@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.235: a scoped sim compiles the generated runtime sources it needs.
 
 DS-P2.231 made hw/rtl/pkg/rom_info_pkg.vhd a gitignored build output: the

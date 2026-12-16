@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P3.264: DE25 rootfs provenance stamps the real source revision and payload SHA.
 
 Before DS-P3.264, ``tools/de25_linux_image.py:normalize_provenance`` hashed only

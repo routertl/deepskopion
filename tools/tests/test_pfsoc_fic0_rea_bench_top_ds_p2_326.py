@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.326: the PolarFire FIC0 analyzer stays out of the product and wraps the product fabric unchanged.
 
 deepskopion_pfsoc_top_fic0_rea (hw/rtl/pfsoc/) is a bench top: the product fabric plus the five JTAG TAP ports a

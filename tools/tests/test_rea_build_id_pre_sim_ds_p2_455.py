@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.455: every product target generates the REA BUILD_ID package before a sim, not only before a build.
 
 generated/rr_rea_build_id_pkg.vhd is gitignored; rr_rea_regbank `use`s it. zybo_datalogger generated it only in

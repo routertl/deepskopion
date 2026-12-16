@@ -7,7 +7,7 @@
 -- Project    : datalogger
 -------------------------------------------------------------------------------
 -- File       : datalogger_lifecycle.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL
 -------------------------------------------------------------------------------
 -- Description: Uniform per-datalogger lifecycle event emitter (DS-P3.90 Phase 1).

@@ -38,8 +38,10 @@ rr eda install-xpm
 # 2. Check the host against the supported environment
 python3 tools/preflight/ds_preflight.py --stage build
 
-# 3. Build the bitstream (step 4 needs it). If rr answers "Refusing to launch vivado (synth)", another FPGA tool
-#    is using the memory: close it or wait for it to finish, then run the command again.
+# 3. Build the bitstream (step 4 needs it). Check before it: `rr eda discover` lists vivado-2024.1 with its folder.
+#    Without that line, XILINX_VIVADO does not name the folder of Vivado 2024.1 (see above this block).
+#    If rr answers "Refusing to launch vivado (synth)", another FPGA tool is using the memory: close it or wait for it to
+#    finish, then run the command again.
 rr synth run
 rr implementation run
 rr bitstream run
@@ -50,6 +52,7 @@ rr bitstream run
 #    The Python runtime of the image is built once from upstream Buildroot (1-3 h; 48 minutes on 2026-12-15 on a PC with
 #    an Intel Core Ultra 7 258V, 8 cores, under WSL2; the last build command of this step took another 15 minutes).
 #    CARD is the card's boot (FAT) partition in the host reader, for example /dev/sdb1.
+#    rr linux tools install downloads several hundred MB of Ubuntu packages and can take half an hour or more.
 #    rr linux tools install installs the host tools of this step first (it uses sudo apt-get; without sudo,
 #    rr linux tools install --prefix ~/.local, see the host requirements below). rr install linux --prefix ~/.local
 #    installs swig 4.2.1, which U-Boot's build needs, without sudo; it asks whether to append its PATH line to ~/.bashrc.
@@ -121,6 +124,7 @@ Host requirements of step 4, on Ubuntu and Debian:
   ```
 
   Buildroot builds the other host tools it needs (`bison`, `flex`, `dtc`, `pkg-config`, OpenSSL) itself, so none of them is a host requirement of `build_buildroot.sh`.
+- On a host without a display (a server, a container), Vitis stops with `Xvfb is not available on the system` when `rr linux build` makes the first-stage boot loader and the device tree: `sudo apt-get install -y xvfb` installs it.
 - `rr linux tools status` lists the tools `rr linux build` needs on the host: the ARM cross-compiler (`arm-linux-gnueabihf-gcc`), `mkimage`, `dtc` and the kernel build packages. Without them, `rr linux build` stops while compiling BusyBox with `arm-linux-gnueabihf-gcc: command not found`.
 - Without sudo, `rr linux tools install --prefix ~/.local` installs the tools into `~/.local`. With it and `rr install linux --prefix ~/.local`, every step through `rr linux build` returned 0 on a fresh Ubuntu host under WSL with `routertl 5.8.1`, and `rr linux tools status` reported 36 tools on `PATH` and one missing, the optional `xpack-riscv-none-elf-gcc`.
 - U-Boot's build generates its Python libfdt bindings with `swig`. `rr install linux --prefix ~/.local` installs swig 4.2.1, and `rr linux tools status` then lists it on `PATH`. Without swig on `PATH`, `rr linux build` stops before it builds and names it. swig 4.3 and later fail on U-Boot's `libfdt.i`, so a distribution package of 4.3 or later does not work.

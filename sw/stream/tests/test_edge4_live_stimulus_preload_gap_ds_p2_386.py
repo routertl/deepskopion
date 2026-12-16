@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """edge4_live_stimulus.run never queues a MISO byte while the previous transfer is running.
 
 DS-P2.386: the trailing 0x00 pad is gone, so a MISO byte queued before the previous transfer's CS has

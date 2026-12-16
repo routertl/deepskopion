@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P1.108: arm_edge must restart the finite edge vector even when STIM_EDGE_CONTROL already holds it.
 
 Zybo silicon (PREREG A2 180763a2, image 7041ae2e, 2026-11-15): the default-mix run drove the edge NEGATIVE leg first

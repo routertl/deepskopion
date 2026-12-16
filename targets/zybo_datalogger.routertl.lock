@@ -380,17 +380,17 @@ sources:
 - path: hw/rtl/datalogger/can/can_frame_fsm.vhd
   sha256: bf4a0bc1fd070083035eaf8a47ec70bbcfa8decf8fb92e2b480009278c911988
 - path: hw/rtl/datalogger/i2c/i2c_datalogger.vhd
-  sha256: bc4ca613bda2dc750b6ad6ef98bbe13f866ea3f6ed02d34e54ff273659ca7878
+  sha256: 40d88ed908f70d9f67786651e0ce725cc09a6dc69ced0a2780462fd101c3dd9a
 - path: hw/rtl/datalogger/i2c/i2c_slave.vhd
-  sha256: 04a968cea092c72be751f1811c1064f91d584d485956703f04d3d5f29400adf0
+  sha256: 0f8dc4085204ceddddfcf3a3a937fda4cde87bac4d73660a344d3a643c3f9c47
 - path: hw/rtl/datalogger/infra/arbiter/arbiter.vhd
   sha256: a0e692a311963ff30e2a9e135e03f216c0c968271bb57b0b288db08affe0a5a4
 - path: hw/rtl/datalogger/infra/config_control/config_control.vhd
-  sha256: 905ebc4d328eb6ec3b92b677eaeca25e79a510ce56d0875492cd28ce94a0c58e
+  sha256: 6f4a10187faa37e4a3841c107c2d4544c06a9e5472a2753d8b497a1274d5f0c0
 - path: hw/rtl/datalogger/infra/datalogger_gather/datalogger_gather.vhd
   sha256: 904425055c335ebd7eedd71df692593c6edd8033c2f442a25f87cc77c87179d6
 - path: hw/rtl/datalogger/infra/datalogger_lifecycle/datalogger_lifecycle.vhd
-  sha256: a550b5f6f95c3eca5cd9ee7645a3d3aa239db805f9d439ef2a2e9dfa70beb73f
+  sha256: 89310b33c6a60379ee4709e2624e5b7b8f77cc8f705aab8b4c143afb250af8e9
 - path: hw/rtl/datalogger/infra/edge_batcher/edge_batcher.vhd
   sha256: 915f0488904c6fa78856898c193db5df12a609df73d0597890ebba6a7085d5be
 - path: hw/rtl/datalogger/infra/edge_batcher_aggregator/edge_batcher_aggregator.vhd
@@ -406,19 +406,19 @@ sources:
 - path: hw/rtl/datalogger/infra/zs_msg_framer/zs_msg_framer.vhd
   sha256: 642dd75f4a8e5d22dd466fa62c9a3c4b54d6a9ea028de50eeb3f4be41ce7658d
 - path: hw/rtl/datalogger/nonstd/edge_datalogger/edge_datalogger.vhd
-  sha256: 3b08e1d91111f37ed9a10fbb2bdd3a76d58e4bb539395d1eb733fe9d54625f8a
+  sha256: 717ccdd5b9088083f024414407fb8cb8f67a188173da862a30f24f0945f29cfb
 - path: hw/rtl/datalogger/qspi/qspi_datalogger.vhd
-  sha256: 914ea65d6aa00b2ddd0e9473a1cf790f46fe9714d5dcb79a09600e223565be5c
+  sha256: b6a01af0c883cc658c726a8238d108796ad71850347662693ae4e7d388083095
 - path: hw/rtl/datalogger/uart/uart_baudrate_gen.vhd
-  sha256: 3841557b92e56e2eb9296ef4b60a9ebd5db7178ed5a262e015b22c17a35febaa
+  sha256: 423bdb1605b094ae72f047fe42489612c610f400a819b759bb164c3105d86b31
 - path: hw/rtl/datalogger/uart/uart_datalogger.vhd
-  sha256: 0e08373a75d88e0fa2508ff092d47a69ba698f0bd12646ee1b495826764dd34a
+  sha256: fa119755dc22d687dd9b2e563e44a0c7dd48673f87fad9f64f1b8a7293ac8d0a
 - path: hw/rtl/datalogger/uart/uart_frame_gen.vhd
-  sha256: 883c7339a9d039c1ea27c97f02a58fed984c6c3dfc822bfdc96cf790759f88be
+  sha256: 952f297b269b9cbdc279819418857af43f2838ad21025aa53eb9042272a62b76
 - path: hw/rtl/datalogger/uart/uart_playback.vhd
-  sha256: 67ad6a74b5d141e130da73e97955cc5be8fe494cc25baae7c80022bb034b8cbc
+  sha256: 6de399949b21a7730857f3e52cf014ec3bad49f833bf180a325ea20717c3e150
 - path: hw/rtl/datalogger/uart/uart_stop_finder.vhd
-  sha256: f327d8dbed7a79f483376b2858f60f8894fe4ab2f0ffc29f23f9560b570f8885
+  sha256: 15c0ac4077f89346d68a0a78b58ef3749521bd21e2ee544cfa40ac995ea0b85a
 - path: hw/rtl/de25/axil_apb_shim.vhd
   sha256: 92da8b577d751d7fcd19fda5a21bf453c5513a0fb367529b1c107906ca3f6355
 - path: hw/rtl/de25/axil_demux3.vhd
@@ -430,7 +430,7 @@ sources:
 - path: hw/rtl/deepskopion_top.vhd
   sha256: 9cfb7700872ee2b20b6f598c393ef110cf56b38ef32a59e895d62ec662633d3d
 - path: hw/rtl/emio/ds_emio_mux.vhd
-  sha256: 977361fdfc9c9122fbfcec0e62a652712b37d2d5e94333633528027cace3abdf
+  sha256: b2433050bd30eeea5d577a0c8ec0cecb6521eb53c27f12216a4dd55dbcd8cd79
 - path: hw/rtl/emio/glitch_filter.vhd
   sha256: dd0b1f9cd0382aeaf301982cd19cb048d94702d17770cce318b30e59a4b22286
 - path: hw/rtl/eye/eye_rx.vhd
@@ -454,7 +454,7 @@ sources:
 - path: hw/rtl/pkg/arbiter_pkg.vhd
   sha256: 27bac8c72e719bdb1d01a8a29f19ee494013d7b886b05a0be052423fcb291abe
 - path: hw/rtl/pkg/axi_pkg.vhd
-  sha256: 6f13df974659bb0f41f721489a449e25a24b942bd1244a92a22b20e27c7b51cf
+  sha256: 3822f4b301fc04d9d25850a6f7bbd6b159b78e8f7f0406a8e5c4d9f15e843ab4
 - path: hw/rtl/pkg/datalogger_records_pkg.vhd
   sha256: a4da10b705ad82a9beea5082c8934fc85c2c5fa55766944167c1ac089aa716d4
 - path: hw/rtl/pkg/system_config_pkg.vhd
@@ -468,7 +468,7 @@ sources:
 - path: hw/rtl/pkg_ip/datalogger/datalogger_pkg.vhd
   sha256: a534c34c7d3937b7204c6771ba240d6c0db8c2c5890bae9f8bca5e97e0445716
 - path: hw/rtl/pkg_ip/uart/uart_pkg.vhd
-  sha256: 53eb73d17622937a193a656ce768a61a2ce8287378c291260fcf206fc3f69e05
+  sha256: ecdd776d12aecf5decdfe1944850919ac58682d98f759b2ef12b5ad80feb530d
 - path: hw/rtl/regbank/regbank_rom.vhd
   sha256: b8f00e2b37b039e959cff6f3704ae1788e74dfffe7e7924deecc93db9331d120
 - path: hw/rtl/regbank/system_regbank.vhd
@@ -476,15 +476,15 @@ sources:
 - path: hw/rtl/regbank/system_regbank_wrapper.vhd
   sha256: 80c92125d84d3271bd823cc564f56daa2ae5b11ea9220395b7c13953b4bc89b6
 - path: hw/rtl/responder/i2c_injector.vhd
-  sha256: 253f9e71c637817b5a66e0b504ad19f59a1f072dec428bf023cb0eb4543d2592
+  sha256: c32270a09aac026f168ec366407fc99b345e36672d80987811800ed8bb2b1ca6
 - path: hw/rtl/responder/spi_injector.vhd
-  sha256: 5e28b3f2621d557bc5ce48e9131e1058478abe5506e6a28a337171c51fc3304c
+  sha256: eb447ef94ca890c05947490c794328df57130ebf5da16196c9d4773b195e9873
 - path: hw/rtl/responder/spi_slave.vhd
-  sha256: 2935a106ac9a2f953c6f0a0170fa20ee210887c86a02adf794d2032d0a36540f
+  sha256: 176a5ffa25fb34d97678ec0d275b9a7214e9006b5f408696c2daa9419dfc296f
 - path: hw/rtl/ring_watermark.vhd
   sha256: fe843ba87571bb4b38bfd22511ec79bd59519620243bb57dd56579835d3ac362
 - path: hw/rtl/stimulus/ds_stimulus_gen.vhd
-  sha256: 9e29bc4dd773d4db420dc21cd3193b6750bf658d67a8a90ca48f8fbae69be35b
+  sha256: f1866a413901f732a810a2d4abd8a4a4fa839236bcc3f5743aa501a3727b047f
 - path: hw/sim/cocotb/tb/tb_edge_agg_sparse.vhd
   sha256: 526d7fce37a73105c9d824286861c12991b1f591832ecf577c3262c0f6129106
 - path: hw/sim/cocotb/tb/tb_emit_framer_int.vhd
@@ -494,7 +494,7 @@ sources:
 - path: hw/sim/cocotb/tests/datalogger/can/tb_can_datalogger_cond.vhd
   sha256: 0583bcae333dcb0fce38b6f1a9b4b53118113a880031ef0edfe83391d1e0f503
 - path: hw/sim/cocotb/tests/infra/commit_addr_crossing/tb_commit_addr_crossing.vhd
-  sha256: 40b63405390db8e852b81ea202e928027675e8d4a117caab9d721912c0a09db5
+  sha256: 6b34ec99d9d151f1fa0a5b1d1e8b67755994375bd8acbe81581eb68979262e4a
 - path: hw/sim/cocotb/tests/infra/ddr_stream_version_ds_p2_498/tb_ddr_stream_version_ds_p2_498.vhd
   sha256: 3aaafa3695074425eec39ae20780516481f96e0afa649c32b705c8b3a23ffd60
 - path: hw/sim/tb_axil_apb_shim.vhd
@@ -520,19 +520,19 @@ sources:
 - path: hw/sim/tb_datalogger_to_ddr.vhd
   sha256: 94bf168994d1164fc14ba0f0403f9d27d969184c38cc376ac392c7e3b5b1c631
 - path: hw/sim/tb_default_mix_core.vhd
-  sha256: 296d4894378708d2e750b9b1d1023df5ca39688a411dbaba5916f886f5509a95
+  sha256: 1feff94c7ab7e44a87f15c84d4afed9865633c002b95dd360378e21294585dab
 - path: hw/sim/tb_edge_maxfreq_chain.vhd
   sha256: 2c6740950f25e1d5c9facfdb4828aa4911a24bbb964667b1e8afcdac5243fdde
 - path: hw/sim/tb_emio_loop.vhd
-  sha256: a894cc3d9b22ae3c15a106ddd277feadba58f4761665700a4f2c0f2c2a717509
+  sha256: 7296be126083bd43c877a4a018c29f959547bf599698bb67bc702348f08e8d17
 - path: hw/sim/tb_eye_xb.vhd
   sha256: 16961ea15c3868a92fb5301cf25555a05ef39c6c4a16c3266a49937346728932
 - path: hw/sim/tb_i2c_datalogger.vhd
-  sha256: 218ebbe72f8603d53d8249f4dca7fdd2c340c4c9551aed69440ae24f4254f59d
+  sha256: b53b53292f9767fd765861daa995081e9471b4ad2a15978c86ef9edc356ef154
 - path: hw/sim/tb_i2c_injector.vhd
-  sha256: ef27d63221d98dca57242ac2a7cad4f12c490f67b891dd6f18ca4602f7d3bb5e
+  sha256: 5ec4d2301c29d545d43b4cf5eca5eb6552b6c03092a1dbbacf02372f6e66995c
 - path: hw/sim/tb_pfsoc_fic0_regbank_read.vhd
-  sha256: 3c9e93028d7b17fde5aecd07eecdcb569ca207367ff3d03853551ec00fa03d1c
+  sha256: dcf0078526fe34e558817fb497dab747b8a902945dd15c88e87991dd7b9b0dd5
 - path: hw/sim/tb_pfsoc_fic0_stall_capture.vhd
   sha256: 8f38f2580cb022e2b7a18db5e9c90981d25237b1cb9ab9dc5a9a5851328d7914
 - path: hw/sim/tb_pfsoc_rea_csr.vhd
@@ -554,15 +554,15 @@ sources:
 - path: hw/sim/tb_regbank_wrapper_rom_seam.vhd
   sha256: 3a9c9bc9d3643991857d42e406ce061ef528f7c0e3bbeb5d3493190080f6e4a3
 - path: hw/sim/tb_selftest_coverage.vhd
-  sha256: 91fc7287bc26186007de79bc8414e096c96672a52443d445c7ebcf83eab25716
+  sha256: 879a8a32366db9ba14bb6ca7801cf297205e54dd57b67f4c01e657b51bceea36
 - path: hw/sim/tb_spi_injector.vhd
-  sha256: 63e9304aea3736b27bae5e6dca6fd594aadcfcd4afb52c942a93b0fa87fd9342
+  sha256: 16dda7eb4bd411081e5cec1edff0e677c2ae1db2270bb7fef3207725124851d8
 - path: hw/sim/tb_stimulus_core_seam.vhd
   sha256: 9c0dddd99368dfdeb0f1e5c793a3064aadd72f99daca8986e3afb9b203e62956
 - path: hw/sim/tb_stimulus_core_seam_zybo.vhd
   sha256: a2724febe5c3572643e75c73f9c5c634b58a2198a881615adc04fd01c117a447
 - path: hw/sim/tb_stimulus_gen_loop.vhd
-  sha256: a9d3aa92843360637ab8e23865f6c7d0d8e3292f3efb6f3e80553fb050ddf25c
+  sha256: 80de59c000f955f5d5d0304de87a034f586e5f9dac672d369c9b53814b1612cc
 - path: libs/open-logic/olo_base_fifo_async/src/base/vhdl/olo_base_cc_bits.vhd
   sha256: 62ec4838dd926845b1be4f2b2df2daaaa0b7f7e828322fccdf676e68bb63c347
 - path: libs/open-logic/olo_base_fifo_async/src/base/vhdl/olo_base_cc_reset.vhd
@@ -588,11 +588,11 @@ sources:
 - path: libs/open-logic/olo_base_wconv_xn2n/src/base/vhdl/olo_base_wconv_xn2n.vhd
   sha256: 1abc70521a8c6a60a501d44addad5c00ecd75d4a56b1dc42d4125b03768e83d8
 - path: libs/routertl/edge_detector/edge_detector.vhd
-  sha256: c5e5b37fff59152c95402d443915e6ab5502a6dc6f09558b1218d57ecfb115a5
+  sha256: 2d2a7417d4c4bb2bb62f424f266ade5cf51f32ee2266e8d613db25a80f50824e
 - path: libs/routertl/infilter/infilter.vhd
-  sha256: 079eecefe9205d95d38e1b06157d1f3a26d61f9185efbe531cbb66bc00b21043
+  sha256: a66cb1de3ab05c7b1f01081d80643cc7e69bac8cde0e436a9510eeb01ebf02f6
 - path: libs/routertl/ram_dual_port/ram_dual_port.vhd
-  sha256: 71ed18c0123219d62090d9a3417d57535a9deb0ff46195811d1da514c49f90b1
+  sha256: 4a0c00dd413553fcbd1f01aea6e45e2108d1150f1b7a2100c06e80ac9bea437d
 - path: libs/routertl/rea/rtl/rr_rea_axis_window.vhd
   sha256: cf7097f2736f1191c92d3c6ca23953b386aa98afa375517cb68e58e7252f1906
 - path: libs/routertl/rea/rtl/rr_rea_capture_fsm.vhd

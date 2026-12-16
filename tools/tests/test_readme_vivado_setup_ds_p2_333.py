@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.333: the README says how Vivado gets on PATH before the first rr command.
 
 The clean-machine rehearsal of the export had to source a local script before

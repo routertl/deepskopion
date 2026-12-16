@@ -6,7 +6,7 @@
 -- Project    : deepskopion
 -------------------------------------------------------------------------------
 -- File       : uart_stop_finder.vhd
--- Author     : Daniel  <djmazure@routertl.com>
+-- Author     : Daniel  <djmazure@routertl.dev>
 -- Company    : RouteRTL
 -- Created    : 2025-11-05
 -- Last update: 2025-11-05
@@ -20,7 +20,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author  Description
--- 2025-11-11  1.0      dmazure Created
+-- 2025-11-11  1.0      Mazure  Created
 -------------------------------------------------------------------------------
 
 

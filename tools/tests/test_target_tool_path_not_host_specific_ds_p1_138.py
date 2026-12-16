@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.138: no shipped target pins a host-specific vendor-tool install.
 
 A ``hardware.tool_path`` names one machine's install root (``/opt/...``,

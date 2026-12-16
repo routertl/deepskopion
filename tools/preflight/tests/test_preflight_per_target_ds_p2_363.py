@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.363: the build preflight judges the SELECTED target against that target's own declaration.
 
 Before, tools/preflight/supported_environment.yml declared one board (Zybo Z7-20), one tool (Vivado 2024.1) and the

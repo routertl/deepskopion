@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.100: the per-tick byte budget leaves real headroom over the TPUT-001 ring write.
 
 DS-DE25-TPUT-001 writes the DE25 ring at 20.0e6 B/s (DS-P1.74 run 3). The drain

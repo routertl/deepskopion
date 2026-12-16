@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """The public Markdown docs call the set of data loggers in a build a "configuration", never a "mix" (DS-P3.395).
 
-Owner rulings 2026-11-27: "mix" is not used for the data logger set (the default configuration, a data logger
+The word "mix" is not used for the data logger set (the default configuration, a data logger
 configuration); the word is "configuration". The rule covers the prose of every tracked Markdown file the public
 export ships, judged by the export's own drop list (tools/public_artifact_hygiene.py), so "public" means exactly
 what ships. Link targets name files and are skipped; file names, targets and identifiers keep their names

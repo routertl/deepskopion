@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.238: a later queued stage of the same build leaves rom_info_pkg.vhd's bytes AND mtime as the first stage wrote them.
 
 Quartus and Vivado judge a synthesis checkpoint stale against the mtime of its sources, so keeping the bytes is not

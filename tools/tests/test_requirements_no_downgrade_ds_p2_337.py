@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P2.337: `pip install -r requirements.txt` after routertl downgrades nothing.
 
 The clean-machine rehearsal (routertl 5.5.0 from PyPI, then the README's

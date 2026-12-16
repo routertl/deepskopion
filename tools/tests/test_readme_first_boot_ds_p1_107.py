@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.107: the README quick-start gives the first-boot steps a fresh board needs, in order, and they match the image.
 
 Measured 2026-11-15 on the shipped Zybo image (7041ae2e): with no DHCP server the board boots to a serial-console shell

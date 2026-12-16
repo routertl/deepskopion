@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 # DS-P1.103: the Zybo Z7-20 product reference design (target zybo_datalogger). The CTU CAN FD
 # bench design it replaces is kept, with its own build history, in bench/ref_design_canfd_demo.yml.
 # No resources block: no build of this target at a recorded commit exists yet, and a placeholder

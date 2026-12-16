@@ -7,9 +7,12 @@ human summary.
 
 | Component | Path(s) | License | Full text |
 |---|---|---|---|
-| **Gateware / RTL** + testbenches + design docs | `hw/`, `sim/`, `docs/` | **CERN-OHL-W-2.0** (Weakly Reciprocal) | [`LICENSES/CERN-OHL-W-2.0.txt`](LICENSES/CERN-OHL-W-2.0.txt) |
-| **Software** — capture daemon, decoders, telemetry, build tooling, wire contract | `sw/`, `tools/`, `contracts/` | **MPL-2.0** | [`LICENSES/MPL-2.0.txt`](LICENSES/MPL-2.0.txt) |
+| **Gateware / RTL** + testbenches + design docs, board descriptions and test records | `hw/`, `sim/`, `docs/`, `targets/`, `ref_design/`, `generated/`, `runtimes/`, `runs/`, `debug/`, `demo/` | **CERN-OHL-W-2.0** (Weakly Reciprocal) | [`LICENSES/CERN-OHL-W-2.0.txt`](LICENSES/CERN-OHL-W-2.0.txt) |
+| **Software** — capture daemon, decoders, telemetry, build tooling, wire contract | `sw/`, `tools/`, `contracts/`, `hooks/`, `.github/` | **MPL-2.0** | [`LICENSES/MPL-2.0.txt`](LICENSES/MPL-2.0.txt) |
 | **Vendored third-party cores** | `libs/` | each core's own upstream license (table below) | per core |
+
+A licence named in a file's own header applies to that file. The Python file in `demo/` is under MPL-2.0. The files in the
+root folder and the files without a header are listed in `REUSE.toml`.
 
 Copyright © 2026 Daniel J. Mazure.
 
@@ -44,8 +47,8 @@ the pinned upstream commit for each is in `ip.lock`, except the CTU core, which 
 
 | Core | Path | Upstream copyright holder | License | Full text |
 |---|---|---|---|---|
-| CTU CAN FD IP core | `libs/.targets/<target>/ctu-fee/ctucanfd_ip_core/` | Ondrej Ille (2021-present); Ondrej Ille, Martin Jerabek, CTU FEE (2015-2020) | **MIT AND LicenseRef-CTU-CAN-FD-NonCommercial** — the 2021+ notice forbids commercial use without the holder's agreement, and silicon needs a Bosch CAN protocol licence | [`LICENSES/LicenseRef-CTU-CAN-FD-NonCommercial.txt`](LICENSES/LicenseRef-CTU-CAN-FD-NonCommercial.txt), [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |
-| CTU register-map generated files | `libs/.targets/<target>/ctu-fee/ctucanfd_ip_core/src/memory_registers/generated/` (8 files named in `REUSE.toml`) | Ondrej Ille (2018) | **MIT** | [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |
+| CTU CAN FD IP core | `libs/.targets/<target>/ctu-fee/ctucanfd_ip_core/` | Ondrej Ille (2021-present); Ondrej Ille, Martin Jerabek, CTU FEE (2015-2020) | **MIT AND LicenseRef-CTU-CAN-FD-NonCommercial** — the 2021+ notice forbids commercial use without the holder's agreement, and silicon needs a Bosch CAN protocol licence | [`docs/licences/CTU-CAN-FD-NonCommercial.txt`](docs/licences/CTU-CAN-FD-NonCommercial.txt), [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |
+| CTU register-map generated files | `libs/.targets/<target>/ctu-fee/ctucanfd_ip_core/src/memory_registers/generated/` (8 files whose headers carry only this notice) | Ondrej Ille (2018) | **MIT** | [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |
 | Open Logic `olo_base_*` | `libs/open-logic/` (gitignored, synced) | Paul Scherrer Institute (2018); Oliver Bruendler (2024-2025) | **PSI HDL Library License 1.0** = LGPL-2.1-or-later with a binary/bitstream exception (no SPDX id) | upstream `License.txt` in the synced tree |
 | Enclustra `en_cl_fix` | `libs/enclustra/` (gitignored, synced) | Enclustra GmbH (2024-2025) | **MIT** | [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |
 | RouteRTL SDK units, `rr_ddr_stream` + `rr_rea` | `libs/routertl/` | Daniel J. Mazure (2024-2026) | **MIT** (as their own headers / upstream LICENSE declare, not this design's CERN-OHL-W) | [`LICENSES/MIT.txt`](LICENSES/MIT.txt) |

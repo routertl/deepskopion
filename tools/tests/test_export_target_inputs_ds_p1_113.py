@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.113: the public export refuses when a shipped target names a tracked file the export drops.
 
 targets/pfsoc_datalogger.yml named hw/libero/pfsoc/mss/disco_mss.cxz as hardware.mss while the export's drop list

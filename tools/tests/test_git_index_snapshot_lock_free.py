@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """git_index_snapshot.index_tree reads the index tree while another process holds the live index.lock.
 
 The baseline shows the hazard on the same scratch repository: a bare ``git write-tree`` fails while index.lock is

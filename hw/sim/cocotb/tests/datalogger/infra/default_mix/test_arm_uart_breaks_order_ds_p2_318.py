@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: CERN-OHL-W-2.0
 """DS-P2.318: arm_uart_breaks with the UART header input held low, against its contract record list.
 
 ``stimulus_armer.arm_uart_breaks`` resets and enables UART datalogger 12 (autoSync) and switches EMIO_MUX_SEL after,

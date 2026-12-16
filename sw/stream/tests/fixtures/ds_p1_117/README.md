@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-RouteRTL-1.0 -->
+<!-- SPDX-License-Identifier: MPL-2.0 -->
 # DE25 ring capture slice for the native pad drain test
 
 Facts verified against the b2 capture on 2026-11-23.

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.76: the public export gate is at zero findings and still bites.
 
 The zero is only worth something beside the planted findings: each one proves

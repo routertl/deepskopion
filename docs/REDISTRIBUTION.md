@@ -284,7 +284,7 @@ overlay (`sw/linux/de25/rootfs_overlay`). The script overlay holds no ELF file.
 | `cpython-3.13.1+20241219-aarch64-unknown-linux-gnu-install_only.tar.gz` (python-build-standalone 20241219) | `c991fe7da0fdcdc35738169c02b966d23e69dbf3e33a6dd73d157fc9d14325ad` |
 | `arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-linux-gnu.tar.xz` (glibc runtime, and the compiler of `libds_edge_drain.so`) | `322f0b4482fc0d9fa0bb468134841f08d8c554c54ff5aa29a13a7a24bf7e1eb5` |
 | `msgpack-1.1.1.tar.gz` | `77b79ce34a2bdab2594f490c8e80dd62a02d650b91a75159a63ec413b8d104cd` |
-| `iproute2-6.18.0.tar.xz` (from `mirrors.edge.kernel.org/pub/linux/utils/net/iproute2/`, digest as in that directory's signed `sha256sums.asc`) | `6ba520e1975e4c50dc931eeae91ea37c198b8a173744885f8895b84325f9d456` |
+| `iproute2-6.18.0.tar.xz` (from `cdn.kernel.org/pub/linux/utils/net/iproute2/`, digest as in that directory's signed `sha256sums.asc`) | `6ba520e1975e4c50dc931eeae91ea37c198b8a173744885f8895b84325f9d456` |
 | `can-utils-v2025.01.tar.gz` (GitHub archive of tag `v2025.01` of `linux-can/can-utils`) | `88b30feace372c4a61e6adb2534791c0cfba6123ebcca7f59bbb76580d4a6915` |
 
 ELF files in the Python overlay, by image path. `tools/tests/test_redistribution_de25_overlay.py`
@@ -358,7 +358,7 @@ The core is not in the public tree, and no target in the public tree uses it. `r
 | Copyright | Ondrej Ille, 2021-present |
 | Permitted use | Educational, research, evaluation and self-interest purposes, free of charge |
 | Commercial use | Requires prior agreement with the copyright holder |
-| Licence text | `LICENSES/LicenseRef-CTU-CAN-FD-NonCommercial.txt` |
+| Licence text | `docs/licences/CTU-CAN-FD-NonCommercial.txt` |
 | Patent notice | Robert Bosch GmbH holds patents on the CAN protocol. Implementing the core on silicon requires a CAN protocol licence from Bosch. |
 
 ## Bench CI

@@ -1,5 +1,5 @@
 # rr unknown-llm (AI-generated)
-# SPDX-License-Identifier: LicenseRef-RouteRTL-1.0
+# SPDX-License-Identifier: MPL-2.0
 """DS-P1.65 — Arbitrary datalogger mix contract regression test.
 
 The ticket matrix: each profile runs `rr sim sweep` (datalogger_mix_bench.bench_failure)
