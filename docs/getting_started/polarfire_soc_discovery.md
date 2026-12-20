@@ -59,20 +59,29 @@ rr linux doctor
 # 6-8. Build the riscv64 Python runtime of the image once from upstream Buildroot (1-3 h), then the boot chain,
 #    kernel, root file system and card image, then write the whole card image. The commands are chained, so a failed
 #    step stops the ones after it and an older image is never written.
-#    rr linux tools install installs the host tools of steps 6 and 7 (it uses sudo apt-get).
+#    rr linux tools install installs the host tools of steps 6 and 7 (it uses sudo apt-get). The card image of step 8
+#    also needs mtools and fdisk, which it does not install: sudo apt-get install -y mtools fdisk
 #    CARD is the whole card (`lsblk` lists it as TYPE disk), with none of its partitions mounted. The last command
 #    shows the card, asks for its serial (or its kernel name when it reports none) before it erases anything,
 #    refuses a mounted or non-removable disk, and reads the card back.
-#    Address: on a link without DHCP, write the kit's static address into the image before this block; the image reads
-#    it at every boot (git ignores the file). board-ip is the kit's address, 24 the subnet's prefix length:
-#      ( cd sw/linux/rootfs_overlay && mkdir -p etc/deepskopion && echo address=board-ip/24 > etc/deepskopion/network.conf )
+#    Address: on a link without DHCP, the kit needs a static address. Two ways, either before this block:
+#    - as a kernel argument (ds_ip=), as on the DE25: create the deployment descriptor runtimes/hw.local.yml once
+#      (ignored by git) and set addr (and prefix, or delete it) under bench.resources.pfsoc_address:
+#        [ -e runtimes/hw.local.yml ] || cp runtimes/hw.example.yml runtimes/hw.local.yml
+#      The block then passes that address to rr linux sdcard, which writes it into the image's boot script
+#      (BOOTARGS below; the image prints
+#      "network: eth0 uses user-supplied static address" at every boot);
+#    - or in the image: board-ip is the kit's address, 24 the subnet's prefix length (git ignores the file):
+#        ( cd sw/linux/rootfs_overlay && mkdir -p etc/deepskopion && echo address=board-ip/24 > etc/deepskopion/network.conf )
 #    WSL: the line below drops the Windows PATH entries that contain a space, which Buildroot refuses
 #    (host requirements below).
 export PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '[[:space:]]' | paste -sd:)"
 CARD=/dev/sdX
+BOOTARGS="$(python3 tools/check_bench_ip.py --target pfsoc --print-bootargs 2>/dev/null)"
 rr linux tools install &&
   sw/linux/pfsoc/build_python_overlay.sh &&
   rr linux build &&
+  rr linux sdcard ${BOOTARGS:+--bootargs "$BOOTARGS"} &&
   rr linux flash-sd --image --device "$CARD"
 
 # 9. Put the card in the kit (J17) and power it on. On the serial console the image prints its network status:
@@ -122,6 +131,13 @@ Host requirements of steps 6 to 8, on Ubuntu and Debian:
   ```
 
 - `rr linux tools install` needs root: it installs packages with `apt-get` and programs into `/usr/local`. Without sudo, `rr linux tools install --prefix ~/.local` installs the tools into `~/.local`, swig 4.2.1 included. It then asks whether to append its `PATH` line to `~/.bashrc`, and the `&&` chain of steps 6-8 continues only after that question is answered: run `rr linux tools install --prefix ~/.local` once on its own before the block, answer it, and replace the block's `rr linux tools install` with the same `--prefix` command.
+- `rr linux sdcard` assembles the card image with mtools and sfdisk (package fdisk); `rr linux tools install` does not
+  install them:
+
+  ```bash
+  sudo apt-get install -y mtools fdisk
+  ```
+
 - WSL: a default WSL install appends the Windows `PATH` to the Linux one, and entries such as `/mnt/c/Program Files/...` contain a space. Buildroot refuses such a `PATH` and `build_python_overlay.sh` stops, after cloning Buildroot, with `Your PATH contains spaces, TABs, and/or newline (\n) characters`. The `export PATH=...` line in the block above removes those entries from the current shell; a new shell restores them.
 
 The fabric stays programmed across power cycles; step 4 is repeated only for a new FPGA build. The card holds the

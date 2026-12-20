@@ -50,13 +50,14 @@ def _run(chain: str, tmp_path: Path, failing: str | None) -> list[str]:
 
 
 ALL = ["rr linux tools install", "sw/linux/pfsoc/build_python_overlay.sh", "rr linux build",
-       "rr linux flash-sd --image --device /dev/sdX"]
+       "rr linux sdcard", "rr linux flash-sd --image --device /dev/sdX"]
 
 
 @pytest.mark.parametrize("failing,expected", [
     (None, ALL),
     ("sw/linux/pfsoc/build_python_overlay.sh", ALL[:2]),
     ("rr linux build", ALL[:3]),
+    ("rr linux sdcard", ALL[:4]),
 ])
 def test_the_linux_steps_stop_at_the_first_failure(tmp_path, failing, expected):
     assert _run(_chain(), tmp_path, failing) == expected

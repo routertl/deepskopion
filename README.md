@@ -64,6 +64,8 @@ pip install -r requirements.txt
 rr sim run test_i2c_datalogger
 ```
 
+In a script or an agent session, `rr eda install nvc --yes` skips the sudo pre-flight.
+
 This test sends an I2C write to the I2C logger and saves the waveform in `hw/sim/waves/`:
 
 ![An I2C write in simulation, with the logger's output below the bus signals](docs/images/sim_i2c_datalogger.png)
